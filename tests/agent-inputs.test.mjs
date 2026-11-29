@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { Readable } from 'node:stream';
 import test from 'node:test';
 import { createLocalServer, IMAGE, snapshot } from '../server/local-agent/server.mjs';
-import { projectZip } from '../js/project.js?v=50';
+import { projectZip } from '../js/project.js?v=53';
 import { materializeInputs, stageInput } from '../server/local-agent/inputs.mjs';
 
 const digest = bytes => createHash('sha256').update(bytes).digest('hex');
@@ -127,6 +127,9 @@ test('linked coding folders receive original chat inputs without replacing user 
   const f = await fixture(t);
   const linked = join(f.dataDir, 'user-project'); await mkdir(linked);
   await writeFile(join(linked, 'keep.txt'), 'existing user content');
+  await writeFile(join(linked, '.env'), 'FAKE_LOCAL_SETTING=preserve-original-only');
+  await mkdir(join(linked, '.git'));
+  await writeFile(join(linked, '.git', 'config'), 'original git metadata');
   const link = await fetch(f.origin + '/api/agent/link', { method: 'POST', headers: { ...f.headers, 'Content-Type': 'application/json' }, body: JSON.stringify({ projectId: 'chat-files', directory: linked }) });
   assert.equal(link.status, 200);
   const bytes = Buffer.from([0x50, 0x4b, 0, 0xff, 19]);
@@ -134,9 +137,17 @@ test('linked coding folders receive original chat inputs without replacing user 
   const request = await f.run([{ id: data.id }], { direct: true, engine: 'codex' });
   assert.equal(request.response.status, 202, JSON.stringify(request.data));
   const job = f.launches[0];
+  assert.equal(job.workspace, linked);
+  assert.match(job.config.prompt, /Workspace source: original linked project folder/);
+  assert.match(job.config.prompt, /not reconstructed from the browser file list/);
   assert.deepEqual(await readFile(join(job.workspace, '.sowalif-inputs', data.id, data.name)), bytes);
   assert.equal(await readFile(join(job.workspace, 'keep.txt'), 'utf8'), 'existing user content');
+  assert.equal(await readFile(join(job.workspace, '.env'), 'utf8'), 'FAKE_LOCAL_SETTING=preserve-original-only');
+  assert.equal(await readFile(join(job.workspace, '.git', 'config'), 'utf8'), 'original git metadata');
   job.emit({ type: 'result' }); await job.done(null);
+  const publicProject = await fetch(f.origin + '/api/agent/project?id=chat-files').then(response => response.json());
+  assert.equal(publicProject.files, undefined);
+  assert.equal(JSON.stringify(publicProject).includes('preserve-original-only'), false);
 });
 
 test('interrupted original streams are removed and input directories cannot redirect copies outside the project', async t => {

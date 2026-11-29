@@ -5,8 +5,8 @@ import { mkdtemp, readFile, writeFile, unlink, rmdir } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import vm from 'node:vm';
-import { applyProjectProposal, readProjectFiles, mergeProjectFiles, projectFileBytes } from '../js/project.js?v=50';
-import { writeProjectDirectory } from '../js/project-folder.js?v=50';
+import { applyProjectProposal, readProjectFiles, mergeProjectFiles, projectFileBytes } from '../js/project.js?v=53';
+import { writeProjectDirectory } from '../js/project-folder.js?v=53';
 import { reasoningLevels } from '../js/reasoning.js?v=50';
 import { CODING_ENGINES, CODING_PROVIDERS, codingEngineById, codingEngineName, codingModelConfig } from '../js/agent-engines.js?v=51';
 
@@ -17,7 +17,7 @@ function app({ navigator = {}, coarsePointer = false } = {}) {
     if (!nodes.has(s)) {
       const classes = new Set();
       nodes.set(s, { value: '', innerHTML: '<svg>mic</svg>', textContent: '', style: {}, scrollHeight: 48,
-        classList: { add: (...a) => a.forEach((v) => classes.add(v)), remove: (...a) => a.forEach((v) => classes.delete(v)), contains: (v) => classes.has(v), toggle: () => {} },
+        classList: { add: (...a) => a.forEach((v) => classes.add(v)), remove: (...a) => a.forEach((v) => classes.delete(v)), contains: (v) => classes.has(v), toggle(name, force) { const active = force ?? !classes.has(name); if (active) classes.add(name); else classes.delete(name); return active; } },
         setAttribute() {}, replaceChildren() {}, listeners: {}, addEventListener(name, listener) { this.listeners[name] = listener; }, focus() {}, click() { return this.onclick?.(); },
       });
     }
@@ -239,6 +239,134 @@ test('dropping a large ZIP over an open project imports exact bytes once and nev
   assert.equal(a.run('projectImporting'), false);
   assert.equal(a.node('#projectDropZone').disabled, false);
   assert.match(a.node('#projectStatus').textContent, /تم استيراد 1 ملف/);
+});
+
+test('folder import names every excluded path and preserves supported files without an unsupported-type warning', async () => {
+  const a = app();
+  let saved;
+  a.ctx.readProjectFiles = readProjectFiles;
+  a.ctx.mergeProjectFiles = mergeProjectFiles;
+  a.ctx.recordFiles = files => { saved = files; };
+  a.run("S.mode='work'; S.chat={id:'folder-project',project:{files:[]}}; saveProjectFiles=async files=>{S.chat.project.files=files;recordFiles(files)}; renderProjectEditor=()=>{};");
+  const files = [
+    { webkitRelativePath: 'Project/src/main.unknown', text: async () => 'source' },
+    { webkitRelativePath: 'Project/.git/config', text: async () => assert.fail('must not read Git data') },
+    { webkitRelativePath: 'Project/.env', text: async () => assert.fail('must not read environment settings') },
+    { webkitRelativePath: 'Project/bad<name>.txt', text: async () => assert.fail('must not read invalid paths') },
+  ];
+  const input = { files, value: 'folder' };
+  await a.node('#projectFolder').onchange({ target: input });
+  assert.equal(input.value, '');
+  assert.equal(saved.length, 1);
+  assert.equal(saved[0].path, 'src/main.unknown');
+  assert.match(a.node('#projectStatus').textContent, /تم استيراد 1 ملف/);
+  assert.doesNotMatch(a.node('#projectStatus').textContent, /غير مدعوم/);
+  assert.match(a.node('#projectImportSummary').textContent, /3 ملف/);
+  const report = a.node('#projectImportFiles').innerHTML;
+  assert.match(report, /\.git\/config.*بيانات Git الداخلية/);
+  assert.match(report, /\.env.*ملف إعداد بيئة/);
+  assert.match(report, /bad&lt;name&gt;\.txt/);
+  assert.doesNotMatch(report, /bad<name>/);
+  a.run("S.chat={id:'other-project',project:{files:[]}};renderProjectImportReport();");
+  assert.equal(a.node('#projectImportReport').classList.contains('hidden'), true);
+  a.run("S.chat={id:'folder-project',project:{files:[]}};renderProjectImportReport();");
+  assert.match(a.node('#projectImportSummary').textContent, /3 ملف/);
+});
+
+test('an entirely excluded folder never saves or replaces the existing project', async () => {
+  const a = app();
+  a.ctx.readProjectFiles = readProjectFiles;
+  a.ctx.unexpectedSave = () => assert.fail('an empty import must not write project files');
+  a.run("S.mode='work';S.chat={id:'existing',project:{files:[{path:'index.html',content:'keep'}]}};saveProjectFiles=unexpectedSave;discardProjectDraft=()=>true;");
+  await a.node('#projectFolder').onchange({ target: { value: 'folder', files: [
+    { webkitRelativePath: 'Project/.git/config', text: async () => assert.fail('must not read excluded content') },
+  ] } });
+  assert.equal(a.run('S.chat.project.files[0].content'), 'keep');
+  assert.match(a.node('#projectStatus').textContent, /لم تُستورد ملفات/);
+  assert.match(a.node('#projectImportFiles').innerHTML, /\.git\/config/);
+  assert.equal(a.run('projectImporting'), false);
+  assert.equal(a.node('#projectDropZone').disabled, false);
+});
+
+test('both local folder-link actions bind the original server folder without importing a browser copy', async () => {
+  const a = app();
+  const saved = new Map();
+  const linked = [];
+  const cleared = [];
+  let selected = 'C:\\Projects\\Original';
+  a.ctx.localAgentOrigin = () => true;
+  a.ctx.db.settings = { get: (key, fallback) => saved.has(key) ? saved.get(key) : fallback, set: (key, value) => { saved.set(key, value); return true; } };
+  a.ctx.db.saveChat = async () => {};
+  a.ctx.db.saveProjectFolder = async (id, link) => { cleared.push({ id, link }); };
+  a.ctx.history = { replaceState() {} };
+  a.ctx.requestText = async () => selected;
+  a.ctx.linkAgentDirectory = async (chat, directory) => { linked.push({ id: chat.id, directory }); return { directory }; };
+  a.ctx.agentCredentials = () => ({ key: 'fixture-key' });
+  a.ctx.readProjectDirectory = () => assert.fail('local original folders must not be copied through browser imports');
+  a.run("S.mode='work'; S.chat={id:'original-project',project:{files:[]}};linkedFolders.set('original-project',{directory:{name:'old-browser-folder'}});renderCodingSetup=()=>{};renderModelName=()=>{};loadChats=async()=>{};renderProjectFolderControls();");
+  assert.equal(a.node('#projectLinkFolder').classList.contains('hidden'), false, 'local linking works without showDirectoryPicker');
+  await a.node('#projectLinkFolder').click();
+  assert.equal(saved.get('agentDirectory.original-project'), selected);
+  assert.equal(saved.get('codingEngine'), 'codex');
+  assert.equal(a.run("linkedFolders.has('original-project')"), false);
+  assert.deepEqual(cleared, [{ id: 'original-project', link: null }]);
+  assert.match(a.node('#projectFolderHint').textContent, /C:\\Projects\\Original/);
+  assert.match(a.node('#projectFolderHint').textContent, /المجلد الأصلي/);
+  assert.equal(a.node('#projectLinkFolder').textContent, 'تغيير مجلد الجهاز');
+  assert.equal(a.node('#projectCount').textContent, 'مجلد الجهاز: Original');
+  selected = 'C:\\Projects\\Next';
+  a.ctx.window.showDirectoryPicker = () => assert.fail('the browser picker must not intercept original-folder linking');
+  await a.node('#projectLinkTop').click();
+  assert.deepEqual(linked, [{ id: 'original-project', directory: 'C:\\Projects\\Original' }, { id: 'original-project', directory: 'C:\\Projects\\Next' }]);
+  assert.equal(saved.get('agentDirectory.original-project'), selected);
+  assert.match(a.node('#projectFolderHint').textContent, /C:\\Projects\\Next/);
+  assert.equal(a.run('S.chat.project.files.length'), 0, 'linking must not fabricate an imported file inventory');
+});
+
+test('a folder choice cannot bind or update a different project opened while the choice was pending', async () => {
+  const a = app();
+  let select;
+  a.ctx.localAgentOrigin = () => true;
+  a.ctx.requestText = () => new Promise(resolve => { select = resolve; });
+  a.ctx.linkAgentDirectory = () => assert.fail('a stale folder choice must not bind any project');
+  a.run("S.mode='work'; S.chat={id:'first-project',project:{files:[]}};");
+  const linking = a.node('#projectLinkFolder').click();
+  a.run("S.chat={id:'second-project',project:{files:[]}};");
+  select('C:\\Projects\\First');
+  await linking;
+  assert.equal(a.run('S.chat.id'), 'second-project');
+  assert.equal(a.run('projectSaving'), false);
+});
+
+test('original-folder controls take precedence over a remembered browser folder link', () => {
+  const a = app();
+  a.ctx.localAgentOrigin = () => true;
+  a.ctx.db.settings.get = (key, fallback) => key === 'agentDirectory.original-project' ? 'C:\\Projects\\Actual' : fallback;
+  a.run("S.chat={id:'original-project',project:{files:[]}};linkedFolders.set('original-project',{directory:{name:'old-copy'}});renderProjectFolderControls();");
+  assert.match(a.node('#projectFolderHint').textContent, /C:\\Projects\\Actual/);
+  assert.doesNotMatch(a.node('#projectFolderHint').textContent, /old-copy/);
+  assert.equal(a.node('#projectRefreshFolder').classList.contains('hidden'), true);
+  assert.equal(a.node('#projectWriteFolder').classList.contains('hidden'), true);
+});
+
+test('saving an imported copy cannot write to a stale browser folder while the original-folder engine is active', async () => {
+  const a = app();
+  let stored;
+  a.ctx.applyProjectProposal = applyProjectProposal;
+  a.ctx.localAgentOrigin = () => true;
+  a.ctx.db.settings.get = (key, fallback) => key === 'agentDirectory.original-project' ? 'C:\\Projects\\Actual' : fallback;
+  a.ctx.db.saveProject = async (chat, project) => { stored = project; chat.project = project; };
+  a.ctx.writeProjectDirectory = () => assert.fail('a stale browser folder must not receive original-project edits');
+  a.ctx.db.saveProjectFolder = () => assert.fail('the stale browser link must not be persisted by a file save');
+  a.ctx.history = { replaceState() {} };
+  a.run("S.mode='work';S.chat={id:'original-project',project:{files:[],revision:0}};linkedFolders.set('original-project',{directory:{name:'stale-folder'},baseline:new Map()});renderProjectCount=()=>{};renderMessages=()=>{};loadChats=async()=>{};");
+  const linked = await a.run("saveProjectFiles([{path:'main.js',content:'source'}],{writePaths:['main.js']});");
+  assert.equal(linked, false);
+  assert.equal(stored.files[0].content, 'source');
+  assert.equal(stored.revision, 1);
+  const proposal = a.run("projectProposalHTML({revision:1,changes:[{path:'main.js',content:'updated'}]});");
+  assert.match(proposal, /طبّق على نسخة سوالف/);
+  assert.doesNotMatch(proposal, /طبّق على ملفات الجهاز/);
 });
 
 test('chat file drops remain attachments while text dragging is not intercepted', async () => {

@@ -9,13 +9,31 @@ export const PROJECT_PROMPT = [
   'For questions without a requested edit, answer normally without the special block.',
 ].join('\n');
 
-export function validProjectPath(path) {
-  return typeof path === 'string' && path.length > 0 &&
-    path.split('/').every(part => part.length && part !== '.' && part !== '..' &&
-      !/[\\:*?"<>|\u0000-\u001f]/.test(part) && !/^[ ]|[ .]$/.test(part) &&
-      !/^(?:\.git|\.aws|\.ssh|\.codex|\.agents|\.local-agent|credentials|secrets|con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i.test(part) &&
-      (!/^\.env(?:\.|$)/i.test(part) || /^\.env\.(?:example|sample|template)$/i.test(part)));
+// Path syntax and copy policy are separate: a valid source filename is not a
+// credential merely because its basename describes credential-handling code.
+export function projectPathSyntaxIssue(path) {
+  if (typeof path !== 'string' || !path.length) return 'invalid-path';
+  for (const part of path.split('/')) {
+    if (!part.length || part === '.' || part === '..' || /[\\:*?"<>|\u0000-\u001f]/.test(part) || /^[ ]|[ .]$/.test(part)) return 'invalid-path';
+    if (/^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i.test(part)) return 'reserved-name';
+  }
+  return null;
 }
+export function projectPathIssue(path) {
+  const syntax = projectPathSyntaxIssue(path);
+  if (syntax) return syntax;
+  const parts = path.split('/');
+  for (const part of parts) {
+    if (/^\.git(?:\.|$)/i.test(part)) return 'git-metadata';
+    if (/^(?:\.aws|\.ssh|\.codex|\.agents|\.local-agent)(?:\.|$)/i.test(part)) return 'private-config';
+    if (/^\.env(?:\.|$)/i.test(part) && !/^\.env\.(?:example|sample|template)$/i.test(part)) return 'environment';
+  }
+  // Match conventional credential/config files, including their backups, not
+  // ordinary code, documentation or a source directory with the same name.
+  if (/^(?:credentials|secrets)(?:\.(?:json5?|jsonl|ya?ml|toml|ini|env|pem|key|p12|pfx)(?:\.|$)|$)/i.test(parts.at(-1))) return 'private-config';
+  return null;
+}
+export const validProjectPath = path => projectPathIssue(path) === null;
 
 export const isBinaryProjectFile = file => file?.encoding === 'base64';
 function validBase64(content) {
@@ -75,21 +93,29 @@ export function mergeProjectFiles(files, changes) {
   return result.sort((a, b) => a.path.localeCompare(b.path));
 }
 
-export async function readProjectFiles(items, { onProgress = () => {} } = {}) {
-  const candidates = [...items].map(file => ({
-    file,
-    path: file.projectPath || (file.webkitRelativePath ? file.webkitRelativePath.split('/').slice(1).join('/') : file.name),
-  })).filter(({ path }) => validProjectPath(path));
-  if (!candidates.length) throw new Error('ما لقيت ملفات بمسارات مسموحة في الاختيار.');
+export async function readProjectFiles(items, { onProgress = () => {}, onSkipped = () => {} } = {}) {
+  const selected = [...items];
+  if (!selected.length) throw new Error('ما لقيت ملفات بمسارات مسموحة في الاختيار.');
+  const candidates = [];
+  for (const file of selected) {
+    const path = file.projectPath || (file.webkitRelativePath ? file.webkitRelativePath.split('/').slice(1).join('/') : file.name);
+    const reason = projectPathIssue(path);
+    if (reason) onSkipped({ path: typeof path === 'string' ? path : '', reason, kind: 'file' });
+    else candidates.push({ file, path });
+  }
   const changes = [];
   onProgress(0, candidates.length);
   // Read sequentially rather than holding every original buffer at once.
   for (const { file, path } of candidates) {
-    const bytes = file.arrayBuffer ? new Uint8Array(await file.arrayBuffer()) : new TextEncoder().encode(await file.text());
-    changes.push(projectFileFromBytes(path, bytes));
+    try {
+      const bytes = file.arrayBuffer ? new Uint8Array(await file.arrayBuffer()) : new TextEncoder().encode(await file.text());
+      changes.push(projectFileFromBytes(path, bytes));
+    } catch (error) {
+      throw new Error(`تعذّرت قراءة الملف «${path}»: ${error?.message || 'خطأ غير معروف'}`, { cause: error });
+    }
     onProgress(changes.length, candidates.length);
   }
-  return { changes: mergeProjectFiles([], changes), skipped: items.length - candidates.length };
+  return { changes: mergeProjectFiles([], changes), skipped: selected.length - candidates.length };
 }
 
 export function extractProjectProposal(text, project) {

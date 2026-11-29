@@ -7,7 +7,7 @@ import { mediaIntent, mediaSpec, referencePlan, createMedia, waitMedia } from '.
 import { resolveReferences } from './media-references.js?v=51';
 import { mediaProvider, kieMediaSpec } from './media.js?v=50';
 import { withMediaCallback } from './media-push.js?v=50';
-import { PROJECT_PROMPT, extractProjectProposal } from './project.js?v=50';
+import { PROJECT_PROMPT, extractProjectProposal } from './project.js?v=53';
 import { PROMPT_STUDIO_SYSTEM, extractImagePrompt } from './prompt-studio.js?v=50';
 import { readZipEntries } from './zip-text.js?v=50';
 import { xlsxText } from './xlsx-text.js?v=50';

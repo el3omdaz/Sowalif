@@ -57,6 +57,7 @@
         <div class="project-actions">
           <button id="projectLinkTop" class="btn ghost hidden" type="button">ربط مجلد الجهاز</button>
           <button id="openProject" class="btn ghost" type="button">ملفات المشروع</button>
+          <button id="openComparison" class="btn ghost" type="button" aria-haspopup="dialog">مقارنة نسختين</button>
           <select id="codingEngine" aria-label="محرك البرمجة"><option value="off">اقتراحات فقط</option><option value="claude">Claude Code</option><option value="codex">Codex</option><option value="antigravity">Google Antigravity</option><option value="opencode">OpenCode</option></select>
           <button id="codingSetup" class="btn ghost" type="button">ربط المحرك</button>
           <label class="agent-auto-approve" title="يحفظ السماح التلقائي لهذا المشروع على هذا الجهاز حتى تلغي التك. يسمح بأوامر المحرك داخل Docker، بما فيها تعديل ملفات المشروع وحذفها والاتصال بالإنترنت">
@@ -267,6 +268,39 @@
   </div>
 
   <div id="fileDropOverlay" class="file-drop-overlay hidden" aria-hidden="true"></div>
+  <div id="comparisonSheet" class="sheet hidden">
+    <div class="sheet-card comparison-card" role="dialog" aria-modal="true" aria-labelledby="comparisonTitle">
+      <div class="sheet-head"><h3 id="comparisonTitle">مقارنة نسختين</h3><button class="icon-btn" type="button" data-close aria-label="إغلاق">✕</button></div>
+      <p class="muted">اختر مجلد النسخة المرجعية ومجلد النسخة التي تريد تطويرها. أثناء التحليل تُقرأ النسختان فقط؛ بعد اختيار الميزات يُعدَّل المجلد الثاني.</p>
+      <div class="comparison-folders">
+        <label for="comparisonSource">النسخة الأولى · مرجع للقراءة فقط</label>
+        <input id="comparisonSource" type="text" dir="ltr" placeholder="C:\Projects\App-Reference" autocomplete="off" spellcheck="false">
+        <label for="comparisonTarget">النسخة الثانية · وجهة التعديلات المختارة</label>
+        <input id="comparisonTarget" type="text" dir="ltr" placeholder="C:\Projects\App-Target" autocomplete="off" spellcheck="false">
+      </div>
+      <button id="comparisonAnalyze" class="btn primary" type="button">قارن النسختين</button>
+      <p id="comparisonStatus" class="muted" role="status" aria-live="polite"></p>
+      <div id="comparisonReport" class="hidden">
+        <p id="comparisonCounts" class="comparison-counts"></p>
+        <p id="comparisonSummary"></p>
+        <details class="settings-group">
+          <summary><span><strong id="comparisonFilesSummary">فروق الملفات</strong></span></summary>
+          <div class="settings-body"><ul id="comparisonFileList" class="comparison-file-list"></ul></div>
+        </details>
+        <details id="comparisonExcluded" class="settings-group hidden">
+          <summary><span><strong id="comparisonExcludedSummary">مسارات خارج المقارنة</strong></span></summary>
+          <div class="settings-body"><ul id="comparisonExcludedList" class="comparison-file-list"></ul></div>
+        </details>
+        <h4>اختر الميزات التي تريد نقلها</h4>
+        <p id="comparisonFeatureHint" class="muted"></p>
+        <div id="comparisonFeatures" class="comparison-features"></div>
+        <div class="comparison-apply-row">
+          <span id="comparisonSelection" class="muted"></span>
+          <button id="comparisonApply" class="btn primary" type="button" disabled>نفّذ الاختيارات على النسخة الثانية</button>
+        </div>
+      </div>
+    </div>
+  </div>
   <div id="projectSheet" class="sheet hidden">
     <div class="sheet-card project-card" role="dialog" aria-modal="true" aria-labelledby="projectTitle">
       <div class="sheet-head"><h3 id="projectTitle">ملفات المشروع</h3><button class="icon-btn" data-close aria-label="إغلاق">✕</button></div>
@@ -329,6 +363,13 @@
         </div>
       </div>
       <p id="projectStatus" class="muted" role="status"></p>
+      <details id="projectImportReport" class="settings-group hidden">
+        <summary><span><strong id="projectImportSummary">الملفات التي لم تُنسخ</strong></span></summary>
+        <div class="settings-body">
+          <p class="muted">الاستبعاد هنا بسبب المسار أو إعدادات المشروع، وليس امتداد الملف أو حجمه. المجلد المستبعد يظهر مرة واحدة دون قراءة الملفات الموجودة داخله.</p>
+          <ul id="projectImportFiles" class="project-push-files"></ul>
+        </div>
+      </details>
       <iframe id="projectFrame" class="project-frame hidden" title="معاينة المشروع" sandbox="allow-scripts" referrerpolicy="no-referrer"></iframe>
     </div>
   </div>
@@ -533,7 +574,7 @@
 
   <script src="vendor/marked.js"></script>
   <script src="vendor/purify.js"></script>
-  <script type="module" src="js/app.js?v=51"></script>
+  <script type="module" src="js/app.js?v=53"></script>
   <script type="module" src="js/nav-layout.js?v=50"></script>
 </body>
 </html>

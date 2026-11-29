@@ -1,19 +1,27 @@
-import { readProjectFiles, validProjectPath, projectFileBytes, projectFileFromBytes, projectFileSignature, isBinaryProjectFile } from './project.js?v=50';
+import { readProjectFiles, validProjectPath, projectPathIssue, projectFileBytes, projectFileFromBytes, projectFileSignature, isBinaryProjectFile } from './project.js?v=53';
 
-export async function readProjectDirectory(root) {
+export async function readProjectDirectory(root, { onSkipped = () => {}, onProgress = () => {} } = {}) {
   const items = [];
   async function scan(directory, prefix) {
     for await (const entry of directory.values()) {
       const path = prefix + entry.name;
-      if (entry.kind === 'directory' && validProjectPath(path + '/file.txt')) await scan(entry, path + '/');
-      if (entry.kind === 'file' && validProjectPath(path)) {
-        const file = await entry.getFile();
+      if (!['directory', 'file'].includes(entry.kind)) continue;
+      const reason = projectPathIssue(entry.kind === 'directory' ? path + '/file.txt' : path);
+      if (reason) {
+        onSkipped({ path, reason, kind: entry.kind });
+        continue;
+      }
+      if (entry.kind === 'directory') await scan(entry, path + '/');
+      else {
+        let file;
+        try { file = await entry.getFile(); }
+        catch (error) { throw new Error(`تعذّرت قراءة الملف «${path}»: ${error?.message || 'خطأ غير معروف'}`, { cause: error }); }
         items.push({ projectPath: path, size: file.size, text: () => file.text(), ...(file.arrayBuffer ? { arrayBuffer: () => file.arrayBuffer() } : {}) });
       }
     }
   }
   await scan(root, '');
-  return items.length ? (await readProjectFiles(items)).changes : [];
+  return items.length ? (await readProjectFiles(items, { onSkipped, onProgress })).changes : [];
 }
 
 async function location(root, path, create = false) {

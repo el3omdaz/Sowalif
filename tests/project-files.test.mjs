@@ -3,10 +3,10 @@ import assert from 'node:assert/strict';
 import { inflateRawSync } from 'node:zlib';
 import {
   readProjectFiles, mergeProjectFiles, projectFileBytes, projectFileFromBytes, projectFileSignature,
-  isBinaryProjectFile, validProjectPath, projectZip, compressProjectZip,
+  isBinaryProjectFile, validProjectPath, projectPathIssue, projectPathSyntaxIssue, projectZip, compressProjectZip,
   applyProjectProposal, extractProjectProposal,
-} from '../js/project.js?v=50';
-import { readProjectDirectory, writeProjectDirectory } from '../js/project-folder.js?v=50';
+} from '../js/project.js?v=53';
+import { readProjectDirectory, writeProjectDirectory } from '../js/project-folder.js?v=53';
 
 test('projects import large text and more than 40 files without the previous fixed caps', async () => {
   const large = '\ufeffسوالف\r\n'.repeat(70_000);
@@ -61,6 +61,129 @@ test('safe dotfiles are accepted while traversal, private credential paths and c
   for (const path of ['.gitignore', '.github/workflows/test.yml', '.env.example', '.env.template', 'dist/app.js', 'vendor/library.min.js', 'README', 'folder/document.docx']) assert.ok(validProjectPath(path), path);
   for (const path of ['../file.txt', '/file.png', 'a/../../bad.zip', 'a\\bad.zip', 'a/.git/config', '.env', '.env.production', '.ssh/id_rsa', '.aws/credentials', 'CON.txt', 'a/b:stream']) assert.equal(validProjectPath(path), false, path);
   assert.throws(() => mergeProjectFiles([], [{ path: 'folder', content: '' }, { path: 'folder/image.png', encoding: 'base64', content: '' }]), /ملف ومجلد/);
+});
+
+test('folder imports explain each excluded path without reading protected files or rejecting arbitrary extensions', async () => {
+  const binary = new Uint8Array([0, 255, 80, 75]);
+  const excluded = [
+    ['.git/objects/ab/object', 'git-metadata'],
+    ['config/.env.production', 'environment'],
+    ['.ssh/id_rsa', 'private-config'],
+    ['src/credentials.json', 'private-config'],
+    ['CON.txt', 'reserved-name'],
+    ['../outside.txt', 'invalid-path'],
+  ];
+  const selected = [
+    { projectPath: 'deep/nested/unknown.custom', arrayBuffer: async () => binary.buffer },
+    { projectPath: '.gitignore', text: async () => 'node_modules/\n' },
+    { projectPath: '.env.example', text: async () => 'API_KEY=\n' },
+    ...excluded.map(([path]) => ({ projectPath: path, arrayBuffer: async () => assert.fail('an excluded file must not be read') })),
+  ];
+  const skipped = [], progress = [];
+  function* input() { yield* selected; }
+  const result = await readProjectFiles(input(), { onSkipped: item => skipped.push(item), onProgress: (done, total) => progress.push([done, total]) });
+  assert.deepEqual(Object.keys(result).sort(), ['changes', 'skipped']);
+  assert.equal(result.skipped, excluded.length);
+  assert.equal(result.changes.length, 3);
+  assert.deepEqual(projectFileBytes(result.changes.find(file => file.path === 'deep/nested/unknown.custom')), binary);
+  assert.equal(result.changes.find(file => file.path === '.env.example').content, 'API_KEY=\n');
+  assert.deepEqual(skipped, excluded.map(([path, reason]) => ({ path, reason, kind: 'file' })));
+  assert.deepEqual(progress, [[0, 3], [1, 3], [2, 3], [3, 3]]);
+});
+
+test('all-excluded folder selections return a complete report and no imported files', async () => {
+  const skipped = [];
+  const files = ['.git/config', '.env'].map(projectPath => ({ projectPath, text: async () => assert.fail('private file was read') }));
+  assert.deepEqual(await readProjectFiles(files, { onSkipped: item => skipped.push(item) }), { changes: [], skipped: 2 });
+  assert.deepEqual(skipped.map(item => item.reason), ['git-metadata', 'environment']);
+  await assert.rejects(readProjectFiles([]), /ما لقيت ملفات/);
+});
+
+test('path explanations preserve allowed dotfiles, protected names and Windows path restrictions', () => {
+  for (const path of ['.gitignore', '.gitattributes', '.github/workflows/build.yml', '.env.example', '.env.sample', '.env.template', '.environment', 'src/credentials-helper.ts', 'COM0.txt', 'LPT10.txt', 'CONSOLE.txt']) {
+    assert.equal(projectPathIssue(path), null, path);
+    assert.equal(validProjectPath(path), true, path);
+  }
+  for (const [path, reason] of [
+    ['x/.git.backup/config', 'git-metadata'], ['.aws/credentials', 'private-config'],
+    ['.codex/settings.json', 'private-config'], ['.agents/rules.md', 'private-config'],
+    ['.local-agent/state.json', 'private-config'], ['.ENV.local', 'environment'],
+    ['aux.json', 'reserved-name'], ['dir/LPT9.log', 'reserved-name'],
+    ['/absolute.txt', 'invalid-path'], ['dir/../outside', 'invalid-path'],
+    ['a\\b.txt', 'invalid-path'], ['name.', 'invalid-path'], [' leading.txt', 'invalid-path'],
+  ]) {
+    assert.equal(projectPathIssue(path), reason, path);
+    assert.equal(validProjectPath(path), false, path);
+  }
+});
+
+test('credential-handling source and documentation import, edit and export without being mistaken for credential files', async () => {
+  const source = [
+    { path: 'src/credentials.ts', content: 'export const credentialLabel = "Account";\n' },
+    { path: 'credentials/index.ts', content: 'export * from "../src/credentials";\n' },
+    { path: 'docs/secrets.md', content: '# How configuration is loaded\n' },
+    { path: 'assets/secrets.svg', content: '<svg></svg>' },
+  ];
+  const skipped = [];
+  const imported = await readProjectFiles(source.map(file => ({ projectPath: file.path, text: async () => file.content })), { onSkipped: item => skipped.push(item) });
+  assert.equal(imported.skipped, 0);
+  assert.deepEqual(skipped, []);
+  assert.deepEqual(imported.changes, mergeProjectFiles([], source));
+  const edited = applyProjectProposal({ revision: 0, files: imported.changes }, { revision: 0, changes: [{ path: 'src/credentials.ts', content: 'export const credentialLabel = "Profile";\n' }] });
+  assert.equal(edited.find(file => file.path === 'src/credentials.ts').content, 'export const credentialLabel = "Profile";\n');
+  const entries = await unzip(projectZip(edited));
+  assert.deepEqual(entries.map(file => file.name), edited.map(file => file.path));
+  for (const entry of entries) assert.equal(new TextDecoder().decode(entry.bytes), edited.find(file => file.path === entry.name).content);
+});
+
+test('copy policy still excludes conventional private files while syntax validation stays independent', async () => {
+  const privatePaths = ['credentials', 'config/secrets', 'credentials.json', 'config/secrets.yaml', 'credentials.ini', 'secrets.env', 'credentials.pem', 'secrets.key', 'credentials.p12', 'secrets.pfx', 'credentials.json.backup'];
+  const skipped = [];
+  for (const path of privatePaths) {
+    assert.equal(projectPathSyntaxIssue(path), null, path);
+    assert.equal(projectPathIssue(path), 'private-config', path);
+  }
+  assert.deepEqual(await readProjectFiles(privatePaths.map(projectPath => ({ projectPath, text: async () => assert.fail('a known private file was read') })), { onSkipped: item => skipped.push(item) }), { changes: [], skipped: privatePaths.length });
+  assert.deepEqual(skipped.map(item => item.path), privatePaths);
+  assert.equal(projectPathSyntaxIssue('.env'), null);
+  assert.equal(projectPathIssue('.env'), 'environment');
+  assert.equal(projectPathSyntaxIssue('../outside.ts'), 'invalid-path');
+});
+
+test('linked folder reports excluded entries without descending into them and still reads deep nested files', async () => {
+  const binary = new Uint8Array([0, 255, 1]);
+  const file = (name, bytes) => ({ kind: 'file', name, getFile: async () => new File([bytes], name) });
+  const directory = (name, entries) => ({ kind: 'directory', name, async *values() { yield* entries; } });
+  let nested = file('payload.unknown', binary);
+  for (let depth = 21; depth >= 0; depth--) nested = directory(`level-${depth}`, [nested]);
+  const root = directory('project', [
+    { kind: 'directory', name: '.git', async *values() { assert.fail('protected directory must not be scanned'); } },
+    { kind: 'file', name: '.env', getFile: async () => assert.fail('protected file must not be opened') },
+    file('.gitignore', 'node_modules/\n'), nested,
+  ]);
+  const skipped = [], progress = [];
+  const imported = await readProjectDirectory(root, { onSkipped: item => skipped.push(item), onProgress: (done, total) => progress.push([done, total]) });
+  assert.equal(imported.length, 2);
+  const payload = imported.find(item => item.path.endsWith('/payload.unknown'));
+  assert.equal(payload.path.split('/').length, 23);
+  assert.deepEqual(projectFileBytes(payload), binary);
+  assert.deepEqual(skipped, [
+    { path: '.git', reason: 'git-metadata', kind: 'directory' },
+    { path: '.env', reason: 'environment', kind: 'file' },
+  ]);
+  assert.deepEqual(progress.at(-1), [2, 2]);
+});
+
+test('read failures name the affected file and fail the import instead of silently skipping it', async () => {
+  const denied = new DOMException('Permission denied', 'NotAllowedError');
+  const assertNamed = error => error.message.includes('nested/document.pdf') && error.cause === denied;
+  await assert.rejects(readProjectFiles([{ projectPath: 'nested/document.pdf', arrayBuffer: async () => { throw denied; } }]), assertNamed);
+  const root = { async *values() {
+    yield { kind: 'directory', name: 'nested', async *values() {
+      yield { kind: 'file', name: 'document.pdf', getFile: async () => { throw denied; } };
+    } };
+  } };
+  await assert.rejects(readProjectDirectory(root), assertNamed);
 });
 
 async function unzip(blob) {

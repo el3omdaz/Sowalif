@@ -3,16 +3,16 @@ import * as db from './db.js?v=50';
 import { fitViewport } from './viewport.js?v=50';
 import { MODELS, DEFAULT_MODEL, modelById, OR_DEFAULT_MODEL, OR_AUDIO_MODEL, modelsFor, providerOf } from './models.js?v=51';
 import { checkOpenRouterKey, refreshOpenRouterModels } from './openrouter.js?v=51';
-import { respond, resumeMedia, transcribe, makeAttachment, researchWeb } from './chat.js?v=51';
+import { respond, resumeMedia, transcribe, makeAttachment, researchWeb } from './chat.js?v=53';
 import { mediaIntent, IMAGE_MODELS, VIDEO_MODELS } from './piapi.js?v=50';
 import { mediaProvider } from './media.js?v=50';
 import { credits, CREDIT_USD, diagnoseModels, runModel } from './kie.js?v=51';
 import { readPersonalization, savePersonalization, saveRule, removeRule, clearSavedMemory } from './memory.js?v=50';
 import { prepareMediaPush, enableCompletionNotifications, disableMediaPush } from './media-push.js?v=50';
-import { applyProjectProposal, mergeProjectFiles, projectPreview, compressProjectZip, readProjectFiles, projectFileBytes, projectFileSignature, isBinaryProjectFile } from './project.js?v=50';
-import { prepareProjectPush, pushProject } from './project-github.js?v=50';
-import { readProjectDirectory, writeProjectDirectory } from './project-folder.js?v=50';
-import { localStatus, localAgentOrigin, projectAutoApprove, setProjectAutoApprove, agentCredentials, respondLocal, collectAgentRun, answerAgent, recoverLocalProject, agentArtifactUrl, linkAgentDirectory, agentGit } from './local-agent.js?v=51';
+import { applyProjectProposal, mergeProjectFiles, projectPreview, compressProjectZip, readProjectFiles, projectFileBytes, projectFileSignature, isBinaryProjectFile } from './project.js?v=53';
+import { prepareProjectPush, pushProject } from './project-github.js?v=53';
+import { readProjectDirectory, writeProjectDirectory } from './project-folder.js?v=53';
+import { localStatus, localAgentOrigin, projectAutoApprove, setProjectAutoApprove, agentCredentials, respondLocal, collectAgentRun, answerAgent, recoverLocalProject, agentArtifactUrl, linkAgentDirectory, agentGit, localProjectId, agentComparisonApi } from './local-agent.js?v=53';
 import { cloud, cloudConfirmationUrl, initCloud, cloudUser, syncCloud, hydrateCloudChat, memoryConflict, resolveMemoryConflict } from './cloud.js?v=50';
 import { planImage } from './image-plan.js?v=50';
 import { initOrganizer } from './organizer.js?v=50';
@@ -22,6 +22,7 @@ import { initMarket } from './market.js?v=50';
 import { CODING_ENGINES, CODING_PROVIDERS, codingEngineById, codingEngineName, codingModelConfig } from './agent-engines.js?v=51';
 import { requestText } from './text-dialog.js?v=50';
 import { planFileSearch as planLocalFileSearch } from './file-search-ai.js?v=51';
+import { initProjectComparison } from './project-comparison.js?v=54';
 
 const $ = (s) => document.querySelector(s);
 // Optional controls may be absent when the HTML and JS come from different cached versions.
@@ -308,7 +309,7 @@ $('#workspaceTabs').onclick = async (e) => {
 };
 
 function newChat(mode = S.mode) {
-  if (S.controller || projectSaving) return;
+  if (S.controller || projectSaving || comparisonUI?.isBusy()) return;
   if (rec || voiceJob || micStarting) return toast('أوقف التسجيل أو ألغِه قبل فتح محادثة جديدة');
   switchAttachmentDraft(db.newChat(S.defaultModel));
   S.chat.mode = mode;
@@ -330,7 +331,7 @@ $('#newChat').onclick = newWorkspace;
 $('#newChatTop').onclick = newWorkspace;
 
 async function openChat(id) {
-  if (S.controller || projectSaving) return toast('انتظر يخلص الطلب');
+  if (S.controller || projectSaving || comparisonUI?.isBusy()) return toast('انتظر يخلص الطلب');
   if (rec || voiceJob || micStarting) return toast('أوقف التسجيل أو ألغِه قبل تغيير المحادثة');
   const chat = await db.getChat(id);
   if (!chat) return toast('المحادثة غير موجودة');
@@ -1021,8 +1022,8 @@ function clearFileDrag() {
   $('#fileDropOverlay').classList.add('hidden');
   $('#projectDropZone').classList.remove('drag-over');
 }
-function fileDropBlocked() {
-  return S.controller || projectSaving || projectImporting || rec || voiceJob || micStarting || cloudAuthBusy || S.attachments.some(item => item.loading);
+function fileDropBlocked(includeComparison = true) {
+  return S.controller || projectSaving || projectImporting || rec || voiceJob || micStarting || cloudAuthBusy || (includeComparison && comparisonUI?.isBusy()) || S.attachments.some(item => item.loading);
 }
 function showFileDrag() {
   const project = !$('#projectSheet').classList.contains('hidden');
@@ -1132,6 +1133,7 @@ async function run(opts) {
       reasoningLevel: $('#deepBtn').value || 'normal', modelRecommendation, aspect: $('#aspect').value, ...opts }, emit, ctrl.signal);
     if (local && S.mode === 'work') renderProjectCount();
     void notifyCompletion(chat, reply);
+    return reply;
   } finally {
     if (frame) cancelAnimationFrame(frame);
     finishRequest();
@@ -1140,7 +1142,7 @@ async function run(opts) {
 }
 
 async function send() {
-  if (S.controller || projectSaving) return;
+  if (S.controller || projectSaving || comparisonUI?.isBusy()) return;
   if (diagnosisController) return toast('انتظر انتهاء فحص الاتصال أو ألغِ الفحص');
   if (rec || voiceJob || mic.classList.contains('busy')) return toast('أوقف الإملاء وانتظر اكتمال النص أولاً');
   let text = input.value.trim();
@@ -1192,17 +1194,17 @@ async function send() {
 }
 
 async function retry(retryDocuments = false) {
-  if (S.controller || projectSaving) return;
+  if (S.controller || projectSaving || comparisonUI?.isBusy()) return;
   while (S.chat.messages.at(-1)?.role === 'assistant') S.chat.messages.pop();
   if (!S.chat.messages.length) return;
   await run({ imageMode: false, retryDocuments });
 }
 
 // ---------- محركات البرمجة المحلية ----------
-const cloudIdle = () => !S.controller && !projectSaving && !rec && !voiceJob && !micStarting && !input.value.trim() && !S.attachments.length && !document.activeElement?.matches('#settingsSheet input, #settingsSheet textarea, #projectSheet input, #projectSheet textarea') && $('#projectSheet').classList.contains('hidden');
+const cloudIdle = () => !S.controller && !projectSaving && !comparisonUI?.isBusy() && !rec && !voiceJob && !micStarting && !input.value.trim() && !S.attachments.length && !document.activeElement?.matches('#settingsSheet input, #settingsSheet textarea, #projectSheet input, #projectSheet textarea') && $('#projectSheet').classList.contains('hidden');
 // Login controls and a ready composer draft are safe. Background refresh still
 // uses cloudIdle so typing can never be replaced by a remote update.
-const cloudCanChangeAccount = () => !S.controller && !projectSaving && !rec && !voiceJob && !micStarting &&
+const cloudCanChangeAccount = () => !S.controller && !projectSaving && !comparisonUI?.isBusy() && !rec && !voiceJob && !micStarting &&
   !S.attachments.some(item => item.loading) &&
   ($('#projectSheet').classList.contains('hidden') || (projectDraftClean() && $('#projectInstructions').value === (S.chat?.project?.instructions || '')));
 let cloudAuthBusy = false;
@@ -1560,22 +1562,59 @@ $('#codingRecover').onclick = async () => {
 // ---------- ملفات الشغل ----------
 const projectFiles = () => S.chat?.project?.files || [];
 const agentDirectory = () => S.chat && db.settings.get(`agentDirectory.${S.chat.id}`, '');
+let comparisonUI;
+async function runProjectComparison(comparison, chat) {
+  if (S.chat !== chat || S.mode !== 'work' || fileDropBlocked(false)) throw new Error('افتح المشروع وانتظر انتهاء العملية الحالية قبل المقارنة.');
+  if (!projectDraftClean()) throw new Error('احفظ التعديلات المفتوحة في محرر المشروع قبل المقارنة.');
+  const config = agentCredentials();
+  if (config.engine === 'off' || !config.key) { openSettings('agent'); throw new Error('اختر محرك برمجة وأضف مفتاحه أولًا لإجراء المقارنة بالذكاء الاصطناعي.'); }
+  const text = comparison.mode === 'analyze'
+    ? 'قارن النسخة المرجعية بالنسخة المستهدفة، واشرح الميزات الممكن نقلها مع الملفات والتبعيات والاختبارات اللازمة، مع الحفاظ على المزايا الخاصة بالمستهدف.'
+    : 'نفّذ الميزات التي اخترتها من تقرير المقارنة على النسخة المستهدفة، وادمجها مع تعديلاتها الخاصة، ثم اختبر النتيجة.';
+  chat.messages.push({ role: 'user', text, files: [], localExecution: true, comparison, at: Date.now() });
+  history.replaceState(null, '', `#${chat.id}`);
+  return run({ imageMode: false, videoMode: false });
+}
+$('#openComparison').onclick = () => {
+  comparisonUI ||= initProjectComparison({
+    getChat: () => S.chat, isLocal: localAgentOrigin,
+    canStart: () => S.mode === 'work' && !fileDropBlocked(),
+    getTargetDirectory: chat => db.settings.get(`agentDirectory.${chat.id}`, ''),
+    getProjectId: chat => localProjectId(chat), api: agentComparisonApi,
+    run: runProjectComparison,
+    onTargetLinked: async (directory, chat) => {
+      db.settings.set(`agentDirectory.${chat.id}`, directory);
+      linkedFolders.delete(chat.id);
+      await db.saveProjectFolder(chat.id, null);
+      if (db.settings.get('codingEngine', 'off') === 'off') db.settings.set('codingEngine', 'codex');
+      await db.saveChat(chat);
+      if (S.chat === chat) { renderProjectCount(); renderProjectFolderControls(); renderCodingSetup(); renderModelName(); }
+    },
+  });
+  comparisonUI.open();
+};
 
 async function linkWorkDirectory() {
-  if (S.controller || projectSaving) return;
+  if (S.controller || projectSaving || comparisonUI?.isBusy()) return;
+  const chat = S.chat;
+  if (!chat) return;
   projectSaving = true;
   try {
     const selection = window.sowalifDesktop?.pickDirectory
       ? await window.sowalifDesktop.pickDirectory()
-      : await requestText('الصق المسار الكامل لمجلد المشروع من مستكشف ملفات ويندوز', agentDirectory() || '');
+      : await requestText('الصق المسار الكامل لمجلد المشروع من مستكشف ملفات ويندوز', db.settings.get(`agentDirectory.${chat.id}`, ''));
     const directory = selection?.trim().replace(/^"|"$/g, '');
-    if (!directory) return;
-    const linked = await linkAgentDirectory(S.chat, directory);
-    db.settings.set(`agentDirectory.${S.chat.id}`, linked.directory);
+    if (!directory || S.chat !== chat) return;
+    const linked = await linkAgentDirectory(chat, directory);
+    db.settings.set(`agentDirectory.${chat.id}`, linked.directory);
+    linkedFolders.delete(chat.id);
+    await db.saveProjectFolder(chat.id, null);
     if (db.settings.get('codingEngine', 'off') === 'off') db.settings.set('codingEngine', 'codex');
-    await db.saveChat(S.chat);
-    history.replaceState(null, '', `#${S.chat.id}`);
+    await db.saveChat(chat);
+    if (S.chat !== chat) return;
+    history.replaceState(null, '', `#${chat.id}`);
     renderProjectCount();
+    renderProjectFolderControls();
     renderCodingSetup();
     renderModelName();
     void loadChats();
@@ -1612,7 +1651,7 @@ function renderProjectCount() {
   $('#openProject').classList.remove('hidden');
   $('#agentGit').classList.toggle('hidden', !direct);
   if (direct) {
-    $('#projectCount').textContent = direct.split(/[\\/]/).at(-1);
+    $('#projectCount').textContent = `مجلد الجهاز: ${direct.split(/[\\/]/).at(-1)}`;
     $('#projectLinkTop').classList.remove('hidden');
     return;
   }
@@ -1631,7 +1670,7 @@ function projectProposalHTML(proposal) {
       ${before ? `<p>النسخة الحالية</p><pre dir="ltr">${esc(before.content)}</pre>` : ''}
       <p>النسخة المقترحة</p><pre dir="ltr">${esc(content)}</pre></details>`;
   }).join('');
-  const action = linkedFolders.has(S.chat.id) ? 'طبّق على ملفات الجهاز' : 'طبّق على نسخة سوالف';
+  const action = linkedFolders.has(S.chat.id) && !(localAgentOrigin() && agentDirectory()) ? 'طبّق على ملفات الجهاز' : 'طبّق على نسخة سوالف';
   return `<div class="project-proposal"><strong>تغييرات مقترحة</strong>${review}
     <button type="button" class="btn primary" data-apply-project>${action}</button></div>`;
 }
@@ -1644,7 +1683,8 @@ async function saveProjectFiles(files, { removedPath, writePaths } = {}) {
   const removed = [...new Set([...(chat.project?.removed || []), ...(removedPath ? [removedPath] : [])])]
     .filter(path => !kept.has(path.toLowerCase()));
   const project = { ...chat.project, files, removed, revision: (chat.project?.revision || 0) + 1 };
-  const link = writePaths && linkedFolders.get(chat.id);
+  const direct = localAgentOrigin() && db.settings.get(`agentDirectory.${chat.id}`, '');
+  const link = writePaths && !direct && linkedFolders.get(chat.id);
   let saved = false;
   async function persistProject() {
     await db.saveProject(chat, project);
@@ -1699,21 +1739,48 @@ function renderProjectEditor(path = '') {
   $('#projectFiles').replaceChildren(new Option('ملف جديد', ''), ...files.map(file => new Option(file.path, file.path)));
   $('#projectFiles').value = path;
   $('#projectExport').disabled = !files.length;
+  renderProjectFolderControls();
+  loadProjectEditor(selectedProjectFile());
+}
+
+function renderProjectFolderControls() {
   const linked = linkedFolders.get(S.chat.id);
   const direct = localAgentOrigin() && agentDirectory();
-  $('#projectLinkFolder').classList.toggle('hidden', typeof window.showDirectoryPicker !== 'function');
-  $('#projectLinkFolder').textContent = linked ? 'تحديث ربط المجلد' : 'ربط مجلد الجهاز';
-  $('#projectWriteFolder').classList.toggle('hidden', !linked);
-  $('#projectRefreshFolder').classList.toggle('hidden', !linked);
-  $('#projectFolderHint').textContent = linked ? `مرتبط بمجلد «${linked.directory.name}». تطبيق التغييرات يحفظها في المجلد مباشرة.`
-    : direct ? 'هذه النافذة تعرض الملفات المستوردة إلى نسخة سوالف. للوصول إلى ملفات مجلد الكمبيوتر المربوط، اطلب من محرك البرمجة قراءتها أو تعديلها.'
+  $('#projectLinkFolder').classList.toggle('hidden', !localAgentOrigin() && typeof window.showDirectoryPicker !== 'function');
+  $('#projectLinkFolder').textContent = direct ? 'تغيير مجلد الجهاز' : linked ? 'تحديث ربط المجلد' : 'ربط مجلد الجهاز';
+  $('#projectWriteFolder').classList.toggle('hidden', Boolean(direct) || !linked);
+  $('#projectRefreshFolder').classList.toggle('hidden', Boolean(direct) || !linked);
+  $('#projectFolderHint').textContent = direct ? `محرك البرمجة يقرأ ويعدّل الملفات في المجلد الأصلي «${direct}» مباشرة. قائمة الملفات أدناه تعرض النسخة المستوردة إلى سوالف.`
+    : linked ? `مرتبط بمجلد «${linked.directory.name}». تطبيق التغييرات يحفظها في المجلد مباشرة.`
       : typeof window.showDirectoryPicker === 'function' ? 'اربط مجلد الجهاز للتعديل على ملفاته مباشرة. الاستيراد يفتح نسخة داخل سوالف.'
         : 'للتعديل المباشر على ملفات ويندوز، افتح سوالف من Chrome أو Edge على نفس الجهاز.';
-  loadProjectEditor(selectedProjectFile());
 }
 
 let editorPath = '';
 const linkedFolders = new Map();
+const projectImportReports = new Map();
+const projectImportReasons = {
+  'git-metadata': 'بيانات Git الداخلية',
+  'private-config': 'إعدادات محلية أو بيانات اعتماد مستبعدة من نسخة المشروع',
+  environment: 'ملف إعداد بيئة مستبعد من نسخة المشروع',
+  'reserved-name': 'اسم محجوز في ويندوز',
+  'invalid-path': 'مسار غير صالح لملفات المشروع',
+};
+function renderProjectImportReport() {
+  const report = $('#projectImportReport');
+  if (!report) return;
+  const skipped = projectImportReports.get(S.chat?.id) || [];
+  report.classList.toggle('hidden', !skipped.length);
+  if (!skipped.length) { report.open = false; $('#projectImportFiles').replaceChildren(); return; }
+  const files = skipped.filter(item => item.kind !== 'directory').length;
+  const directories = skipped.length - files;
+  $('#projectImportSummary').textContent = `تفاصيل ما لم يُنسخ: ${[files && `${files} ملف`, directories && `${directories} مجلد`].filter(Boolean).join('، ')}`;
+  $('#projectImportFiles').innerHTML = skipped.map(item => `<li><span dir="ltr">${esc(item.path)}</span> — ${item.kind === 'directory' ? 'مجلد: ' : ''}${esc(projectImportReasons[item.reason] || projectImportReasons['invalid-path'])}</li>`).join('');
+}
+function projectImportNotice(skipped) {
+  if (!skipped.length) return '';
+  return ' لم تُنسخ بعض الملفات أو المجلدات؛ افتح تفاصيل الاستبعاد أدناه.';
+}
 let projectPushPlan = null;
 function projectDraftClean() {
   const file = projectFiles().find(item => item.path === editorPath);
@@ -1731,6 +1798,7 @@ $('#openProject').onclick = () => {
   renderProjectEditor(editorPath);
   $('#projectInstructions').value = S.chat.project?.instructions || '';
   $('#projectStatus').textContent = '';
+  renderProjectImportReport();
   $('#projectSheet').classList.remove('hidden');
 };
 $('#projectLinkTop').onclick = () => {
@@ -1749,7 +1817,7 @@ $('#projectFiles').onchange = (event) => {
 };
 
 async function editProject(action) {
-  if (projectSaving || S.controller) return;
+  if (projectSaving || S.controller || comparisonUI?.isBusy()) return;
   const status = $('#projectStatus');
   try {
     await action(status);
@@ -1803,12 +1871,24 @@ async function importProjectFiles(items) {
     await editProject(async (status) => {
       projectSaving = true;
       const chat = S.chat;
+      const skippedFiles = [];
+      projectImportReports.set(chat.id, skippedFiles);
+      renderProjectImportReport();
       status.textContent = 'أقرأ الملفات وأحفظ صيغها الأصلية…';
-      const { changes, skipped } = await readProjectFiles(items, {
-        onProgress: (done, total) => { status.textContent = `أقرأ الملفات… ${done} / ${total}`; },
-      });
+      let imported;
+      try {
+        imported = await readProjectFiles(items, {
+          onProgress: (done, total) => { status.textContent = `أقرأ الملفات… ${done} / ${total}`; },
+          onSkipped: item => skippedFiles.push(item),
+        });
+      } finally { if (S.chat === chat) renderProjectImportReport(); }
+      const { changes } = imported;
       projectSaving = false;
       if (S.chat !== chat || $('#projectSheet').classList.contains('hidden')) return;
+      if (!changes.length) {
+        status.textContent = 'لم تُستورد ملفات. راجع تفاصيل المسارات المستبعدة أدناه.';
+        return;
+      }
       const existing = new Set(projectFiles().map(file => file.path.toLowerCase()));
       if (changes.some(file => existing.has(file.path.toLowerCase())) && !confirm('بعض الملفات موجودة. تبي تستبدلها بالملفات المستوردة؟')) {
         status.textContent = 'تم إلغاء الاستيراد. الملفات السابقة باقية كما هي.';
@@ -1819,7 +1899,7 @@ async function importProjectFiles(items) {
       await saveProjectFiles(files);
       editorPath = files.find(file => file.path.toLowerCase() === changes[0].path.toLowerCase()).path;
       renderProjectEditor(editorPath);
-      status.textContent = `تم استيراد ${changes.length} ملف.${skipped ? ` تم تجاوز ${skipped} ملف غير مدعوم.` : ''}`;
+      status.textContent = `تم استيراد ${changes.length} ملف.${projectImportNotice(skippedFiles)}`;
     });
   } finally {
     projectSaving = false;
@@ -1870,6 +1950,7 @@ $('#projectDownload').onclick = () => editProject(async () => {
 });
 
 $('#projectLinkFolder').onclick = () => {
+  if (localAgentOrigin()) return linkWorkDirectory();
   if (!discardProjectDraft()) return;
   void editProject(async (status) => {
     const chat = S.chat;
@@ -1880,7 +1961,12 @@ $('#projectLinkFolder').onclick = () => {
       if (error.name === 'AbortError') return;
       throw error;
     }
-    const imported = await readProjectDirectory(directory);
+    const skippedFiles = [];
+    projectImportReports.set(chat.id, skippedFiles);
+    renderProjectImportReport();
+    let imported;
+    try { imported = await readProjectDirectory(directory, { onSkipped: item => skippedFiles.push(item) }); }
+    finally { if (S.chat === chat) renderProjectImportReport(); }
     if (S.chat !== chat || $('#projectSheet').classList.contains('hidden')) return;
     const baseline = new Map(imported.map(file => [file.path, projectFileSignature(file)]));
     const existing = new Map(projectFiles().map(file => [file.path.toLowerCase(), projectFileSignature(file)]));
@@ -1895,7 +1981,7 @@ $('#projectLinkFolder').onclick = () => {
     renderProjectEditor(editorPath);
     renderProjectCount();
     renderMessages();
-    status.textContent = `تم ربط «${directory.name}». التعديلات الجديدة تُحفظ مباشرة.${remembered ? '' : ' الربط متاح في الصفحة الحالية فقط.'}`;
+    status.textContent = `تم ربط «${directory.name}». التعديلات الجديدة تُحفظ مباشرة.${remembered ? '' : ' الربط متاح في الصفحة الحالية فقط.'}${projectImportNotice(skippedFiles)}`;
   });
 };
 
@@ -1908,7 +1994,12 @@ $('#projectRefreshFolder').onclick = () => {
     if (link.directory.requestPermission && await link.directory.requestPermission({ mode: 'readwrite' }) !== 'granted') {
       throw new Error('اسمح لسوالف بالوصول إلى المجلد، ثم حاول مرة ثانية.');
     }
-    const imported = await readProjectDirectory(link.directory);
+    const skippedFiles = [];
+    projectImportReports.set(chat.id, skippedFiles);
+    renderProjectImportReport();
+    let imported;
+    try { imported = await readProjectDirectory(link.directory, { onSkipped: item => skippedFiles.push(item) }); }
+    finally { if (S.chat === chat) renderProjectImportReport(); }
     if (S.chat !== chat || $('#projectSheet').classList.contains('hidden')) return;
     const disk = new Map(imported.map(file => [file.path, projectFileSignature(file)]));
     const remaining = projectFiles().filter(file => !link.baseline.has(file.path) || disk.has(file.path));
@@ -1918,7 +2009,7 @@ $('#projectRefreshFolder').onclick = () => {
     await db.saveProjectFolder(chat.id, link);
     editorPath = files[0]?.path || '';
     renderProjectEditor(editorPath);
-    status.textContent = 'تم تحميل أحدث ملفات المجلد.';
+    status.textContent = `تم تحميل أحدث ملفات المجلد.${projectImportNotice(skippedFiles)}`;
   });
 };
 

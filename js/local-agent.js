@@ -1,10 +1,11 @@
 import { settings, saveChat, saveProject, profileId, getBlob } from './db.js?v=50';
-import { mergeProjectFiles, validProjectPath, isBinaryProjectFile, projectFileSignature } from './project.js?v=50';
+import { mergeProjectFiles, validProjectPath, isBinaryProjectFile, projectFileSignature } from './project.js?v=53';
 import { preparePersonalContext } from './memory.js?v=50';
 import { CODING_ENGINES, CODING_PROVIDERS, codingEngineById, codingEngineName, codingModelConfig } from './agent-engines.js?v=51';
 
 let csrf = '';
 const projectId = chat => profileId ? `${profileId}-${chat.id}` : chat.id;
+export const localProjectId = chat => projectId(chat);
 export const localAgentOrigin = () => ['127.0.0.1', 'localhost'].includes(location.hostname) &&
   (location.port === '4781' || (location.port === '4782' && Boolean(globalThis.sowalifDesktop)));
 const approvalSetting = chat => typeof chat?.id === 'string' && chat.id ? `agentAutoApprove.${profileId || 'device'}.${chat.id}` : null;
@@ -47,6 +48,12 @@ export async function localStatus() {
   const state = await api('status', undefined, AbortSignal.timeout(20000));
   csrf = state.csrf;
   return state;
+}
+export async function agentComparisonApi(path, data) {
+  if (!/^comparisons(?:\/[^/?]+\?projectId=[^&#]+)?$/.test(path)) throw new Error('طلب مقارنة غير صالح');
+  const status = await localStatus();
+  if (status.comparisonVersion !== 1) throw new Error('أعد تشغيل خدمة سوالف المحلية لتفعيل مقارنة النسختين، وحدّث بيئة المحرك باستخدام npm run agent:setup.');
+  return api(path, data);
 }
 export async function linkAgentDirectory(chat, directory) {
   if (!csrf) await localStatus();
@@ -308,6 +315,7 @@ async function recoverSubmission(chat, reply, emit, signal) {
 export async function respondLocal(chat, emit, signal, { research } = {}) {
   const reply = { role: 'assistant', model: chat.model, agentEngine: agentEngine(), text: '', at: Date.now() };
   const user = chat.messages.at(-1);
+  const comparison = user?.comparison;
   const id = projectId(chat);
   let ownsSubmission = false;
   try {
@@ -315,6 +323,7 @@ export async function respondLocal(chat, emit, signal, { research } = {}) {
     submittingProjects.add(id); ownsSubmission = true;
     const status = await localStatus();
     if (!status.ready) throw new Error('بيئة المحرك غير جاهزة؛ شغّل npm run agent:setup على الكمبيوتر');
+    if (comparison && status.comparisonVersion !== 1) throw new Error('أعد تشغيل خدمة سوالف وحدّث بيئة المحرك لتفعيل مقارنة النسختين.');
     if (await reconcileBeforeRun(chat, reply, emit, signal)) return reply;
     signal?.throwIfAborted();
     const config = agentCredentials();
@@ -327,7 +336,7 @@ export async function respondLocal(chat, emit, signal, { research } = {}) {
       .map(message => ({ role: message.role, text: message.text.slice(-700) }));
     const instructions = chat.project?.instructions;
     const request = [instructions && `Standing user instructions for the project:\n${instructions}`, personal.expanded || 'نفّذ المطلوب على أساس المرفقات والسياق.'].filter(Boolean).join('\n\n');
-    const attachments = await stageAgentAttachments(chat, emit, signal);
+    const attachments = comparison ? [] : await stageAgentAttachments(chat, emit, signal);
     if (request.length > 19000 - (research ? 2000 : 0)) throw new Error('اختصر نص المهمة وتعليمات المشروع حتى يبقى مجال لسياق التنفيذ.');
     const sections = [request];
     const contextSpace = 19_900 - request.length;
@@ -355,6 +364,7 @@ export async function respondLocal(chat, emit, signal, { research } = {}) {
     let run;
     try {
       run = await api('runs', { projectId: projectId(chat), prompt: sections.join('\n\n'), attachments, direct: Boolean(direct), files: direct ? [] : chat.project?.files || [],
+        ...(comparison ? { comparison } : {}),
         workspaceRevision: reply.agentBaseWorkspaceRevision, projectRevision: reply.agentBaseRevision,
         ...config, providerSetting: undefined, keyName: undefined, modelSetting: undefined, defaultModel: undefined, budget: settings.get('codingBudget', 2), autoApprove }, signal);
     } catch (error) {

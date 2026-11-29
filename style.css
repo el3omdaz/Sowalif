@@ -75,6 +75,17 @@ input:focus, select:focus, textarea:focus { border-color: var(--accent); }
 .workspace-tabs button[aria-pressed="true"] { border-color: var(--line); font-weight: 700; }
 .project-bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 5px 14px; border-bottom: 1px solid var(--line); font-size: 13px; color: var(--muted); }
 .project-card { width: min(760px, 100%); }
+.comparison-card { width: min(840px, 100%); min-width: 0; }
+.comparison-folders { display: grid; gap: 8px; margin-block: 16px; }
+.comparison-folders input { width: 100%; min-width: 0; }
+.comparison-counts { line-height: 1.8; overflow-wrap: anywhere; }
+.comparison-file-list { margin: 0; padding-inline-start: 22px; max-height: 240px; overflow: auto; overflow-wrap: anywhere; }
+.comparison-file-list li { padding-block: 5px; }
+.comparison-features { display: grid; gap: 10px; }
+.comparison-feature { display: flex; align-items: flex-start; gap: 10px; border: 1px solid var(--line); border-radius: 14px; padding: 12px; cursor: pointer; min-width: 0; }
+.comparison-feature input { margin-block-start: 5px; flex: 0 0 auto; }
+.comparison-feature-body { display: grid; gap: 6px; min-width: 0; overflow-wrap: anywhere; }
+.comparison-apply-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; padding-block: 14px 4px; }
 .project-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .project-drop-zone { display: grid; justify-items: center; gap: 4px; width: 100%; min-height: 104px; margin-block: 12px; padding: 18px; border: 2px dashed var(--line); border-radius: 18px; background: var(--code); cursor: pointer; }
 .project-drop-zone span { color: var(--muted); font-size: 14px; }

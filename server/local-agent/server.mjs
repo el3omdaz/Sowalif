@@ -7,7 +7,7 @@ import { randomBytes, randomUUID, createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile, readdir, lstat, unlink, realpath } from 'node:fs/promises';
 import { resolve, join, dirname, relative, extname, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { validProjectPath, mergeProjectFiles, projectFileBytes, projectFileFromBytes } from '../../js/project.js?v=39';
+import { validProjectPath, mergeProjectFiles, projectFileBytes, projectFileFromBytes } from '../../js/project.js?v=53';
 import { openArtifact, listArtifacts } from './artifacts.mjs';
 import { stageInput, readInputMetadata, materializeInputs, inputManifestPrompt } from './inputs.mjs';
 import { DEPLOYMENT_GUIDANCE } from './agent-policy.mjs';
@@ -15,8 +15,10 @@ import { createFileService } from './files.mjs';
 import { FILE_SEARCH_VERSION } from './search-capabilities.mjs';
 import { createMarketFeed } from '../market-feed.mjs';
 import { CODING_ENGINES, codingEngineById, codingModelConfig } from '../../js/agent-engines.js?v=51';
+import { COMPARISON_VERSION, createComparison, publicComparison, saveComparison, loadComparison, verifyComparison, comparisonRun, parseComparisonPlan } from './comparison.mjs';
 
-export const IMAGE = 'sowalif-coding-agent:4';
+export const IMAGE = 'sowalif-coding-agent:5';
+const OPENROUTER_IMAGE = 'sowalif-coding-agent:4';
 const DOCUMENT_IMAGE = 'sowalif-coding-agent:3';
 const PREVIOUS_IMAGE = 'sowalif-coding-agent:2';
 const LEGACY_IMAGE = 'sowalif-coding-agent:1';
@@ -47,8 +49,8 @@ async function command(binary, args) {
   });
 }
 async function installedImage(engine, provider) {
-  const compatible = engine === 'codex' && provider === 'openrouter' ? [IMAGE]
-    : LEGACY_ENGINES.includes(engine) ? [IMAGE, DOCUMENT_IMAGE, PREVIOUS_IMAGE, LEGACY_IMAGE] : [IMAGE, DOCUMENT_IMAGE, PREVIOUS_IMAGE];
+  const compatible = engine === 'codex' && provider === 'openrouter' ? [IMAGE, OPENROUTER_IMAGE]
+    : LEGACY_ENGINES.includes(engine) ? [IMAGE, OPENROUTER_IMAGE, DOCUMENT_IMAGE, PREVIOUS_IMAGE, LEGACY_IMAGE] : [IMAGE, OPENROUTER_IMAGE, DOCUMENT_IMAGE, PREVIOUS_IMAGE];
   for (const image of compatible) {
     try {
       await command('docker', ['image', 'inspect', image, '--format', '{{.Id}}']);
@@ -203,7 +205,28 @@ export function createLocalServer({ root = ROOT, dataDir = join(ROOT, '.local-ag
         if (url.pathname === '/api/agent/status' && req.method === 'GET') {
           const image = await ready('claude');
           const engines = image === LEGACY_IMAGE ? LEGACY_ENGINES : image ? Object.keys(CODING_ENGINES) : [];
-          return json(res, 200, { local: true, ready: Boolean(image), csrf, engines, originalAttachments: true, documentTools: [IMAGE, DOCUMENT_IMAGE].includes(image), codexOpenRouter: image === IMAGE, fileSearchVersion: FILE_SEARCH_VERSION });
+          return json(res, 200, { local: true, ready: Boolean(image), csrf, engines, originalAttachments: true, documentTools: [IMAGE, OPENROUTER_IMAGE, DOCUMENT_IMAGE].includes(image), codexOpenRouter: [IMAGE, OPENROUTER_IMAGE].includes(image), comparisonVersion: COMPARISON_VERSION, comparisonReady: image === IMAGE, fileSearchVersion: FILE_SEARCH_VERSION });
+        }
+        if (url.pathname === '/api/agent/comparisons' && req.method === 'POST') {
+          const input = await body(req);
+          if (active.size || starting) throw failure('انتظر انتهاء التنفيذ أولًا قبل مقارنة المجلدين.', 409);
+          starting = true;
+          try {
+            const p = await project(input.projectId);
+            const comparison = await createComparison(input);
+            await saveComparison(p.base, comparison);
+            if (p.state.directory !== comparison.targetDirectory) p.state.sessions = {};
+            p.state.directory = comparison.targetDirectory;
+            p.state.comparisonId = comparison.id;
+            await writeFile(p.statePath, JSON.stringify(p.state));
+            return json(res, 201, publicComparison(comparison));
+          } finally { starting = false; }
+        }
+        const comparisonMatch = /^\/api\/agent\/comparisons\/([a-f0-9-]+)$/i.exec(url.pathname);
+        if (comparisonMatch && req.method === 'GET') {
+          if ((req.headers.origin && req.headers.origin !== `http://${host}`) || ['cross-site', 'same-site'].includes(req.headers['sec-fetch-site'])) throw failure('افتح المقارنة من واجهة سوالف المحلية.', 403);
+          const p = await project(url.searchParams.get('projectId'));
+          return json(res, 200, publicComparison(await loadComparison(p.base, comparisonMatch[1])));
         }
         if (url.pathname === '/api/agent/link' && req.method === 'POST') {
           const { projectId, directory } = await body(req);
@@ -215,6 +238,7 @@ export function createLocalServer({ root = ROOT, dataDir = join(ROOT, '.local-ag
           if (active.size || starting) throw failure('انتظر انتهاء التنفيذ أولاً', 409);
           p.state.directory = canonical;
           p.state.sessions = {};
+          delete p.state.comparisonId;
           await writeFile(p.statePath, JSON.stringify(p.state));
           return json(res, 200, { directory: canonical });
         }
@@ -304,16 +328,26 @@ export function createLocalServer({ root = ROOT, dataDir = join(ROOT, '.local-ag
           let p;
           let image;
           let originalInputs = [];
+          let comparison, comparisonTask;
           const model = input.model || codingModelConfig(engine, input.provider).defaultModel;
           try {
             image = await ready(input.engine, input.provider);
             if (!image) throw failure('بيئة Docker لهذا المحرك غير جاهزة؛ شغّل إعداد المحرك أولاً', 503);
-            if (input.engine === 'codex' && input.provider === 'openrouter' && typeof image === 'string' && image !== IMAGE) {
+            if (input.engine === 'codex' && input.provider === 'openrouter' && typeof image === 'string' && ![IMAGE, OPENROUTER_IMAGE].includes(image)) {
               throw failure('ربط Codex مع OpenRouter يحتاج تحديث بيئة المحرك: شغّل npm run agent:setup ثم أعد تشغيل خدمة سوالف.', 503);
             }
             p = await project(input.projectId);
             if (Boolean(input.direct) !== Boolean(p.state.directory)) throw failure('أعد ربط مجلد المشروع من قسم الشغل.', 409);
             if (p.state.directory && await realpath(p.state.directory) !== p.state.directory) throw failure('تغيّر مسار المجلد. اربطه من جديد.');
+            if (input.comparison !== undefined) {
+              if (!input.direct || !input.comparison || typeof input.comparison !== 'object') throw failure('اختر مجلدَي المقارنة من قسم الشغل أولًا.');
+              if (typeof image === 'string' && image !== IMAGE) throw failure('مقارنة النسخ تحتاج تحديث بيئة المحرك: شغّل npm run agent:setup ثم أعد تشغيل خدمة سوالف.', 503);
+              comparison = await loadComparison(p.base, input.comparison.id);
+              if (p.state.comparisonId !== comparison.id) throw failure('تغيّر ربط المشروع أو تقرير المقارنة؛ أعد المقارنة.', 409);
+              comparisonTask = comparisonRun(comparison, input.comparison);
+              try { await verifyComparison(comparison, p.state.directory); }
+              catch (error) { comparison.state = 'stale'; comparison.error = error.message; await saveComparison(p.base, comparison); throw error; }
+            }
             if (!p.state.directory) {
             files = mergeProjectFiles([], input.files);
             if ((input.workspaceRevision || 0) !== p.state.revision) throw failure('يوجد عمل محفوظ في الكمبيوتر. استخدم «استرجاع ملفات الكمبيوتر» قبل بدء طلب جديد.', 409);
@@ -325,11 +359,18 @@ export function createLocalServer({ root = ROOT, dataDir = join(ROOT, '.local-ag
             p.state.files = files;
             await writeFile(p.statePath, JSON.stringify(p.state));
             }
-            originalInputs = await materializeInputs(p.base, p.workspace, input.attachments);
+            if (!comparisonTask) originalInputs = await materializeInputs(p.base, p.workspace, input.attachments);
+            else {
+              comparison.state = comparisonTask.mode === 'analyze' ? 'analyzing' : 'applying';
+              comparison.error = undefined;
+              if (comparisonTask.mode === 'analyze') { comparison.features = []; comparison.summary = ''; }
+              await saveComparison(p.base, comparison);
+            }
           } finally { starting = false; }
           const id = randomUUID();
-          const sessionKey = `${input.engine}:${input.provider}:${model || 'default'}`;
-          const run = { id, projectId: input.projectId, projectRevision: input.projectRevision, engine: input.engine, state: 'running', text: '', events: [], approvals: [], before: files, revision: p.state.revision, sessionKey, createdAt: Date.now() };
+          const sessionKey = `${input.engine}:${input.provider}:${model || 'default'}${comparisonTask ? `:comparison:${comparison.id}:${comparisonTask.mode}` : ''}`;
+          const run = { id, projectId: input.projectId, projectRevision: input.projectRevision, engine: input.engine, state: 'running', text: '', events: [], approvals: [], before: files, revision: p.state.revision, sessionKey, createdAt: Date.now(),
+            ...(comparisonTask ? { comparisonId: comparison.id, comparisonMode: comparisonTask.mode } : {}) };
           runs.set(id, run); active.set(input.projectId, id);
           const clean = value => String(value || '').replaceAll(input.key, '[key]').slice(0, 12000);
           const emit = event => {
@@ -346,10 +387,10 @@ export function createLocalServer({ root = ROOT, dataDir = join(ROOT, '.local-ag
             if (settled) return;
             settled = true;
             try {
-              run.artifacts = await listArtifacts(p.workspace);
+              run.artifacts = comparisonTask?.mode === 'analyze' ? [] : await listArtifacts(p.workspace);
               if (p.state.directory) run.directory = p.state.directory;
               else p.state.files = run.files = await snapshot(p.workspace);
-              p.state.revision++;
+              if (comparisonTask?.mode !== 'analyze') p.state.revision++;
               if (run.sessionId) p.state.sessions[sessionKey] = run.sessionId;
               await writeFile(p.statePath, JSON.stringify(p.state));
               run.revision = p.state.revision;
@@ -359,16 +400,38 @@ export function createLocalServer({ root = ROOT, dataDir = join(ROOT, '.local-ag
             } catch (e) { run.error ||= clean(e.message); }
             run.error ||= error ? clean(error.message) : !run.completed ? 'انتهى المحرك بدون نتيجة مكتملة' : undefined;
             run.state = run.stopped ? 'stopped' : run.error ? 'failed' : 'completed';
+            if (comparisonTask) {
+              if (run.state === 'completed') {
+                if (comparisonTask.mode === 'analyze') {
+                  try {
+                    // Read-only analysis must describe exactly the still-current pair.
+                    await verifyComparison(comparison, p.state.directory);
+                    Object.assign(comparison, parseComparisonPlan(run.text, comparison), { state: 'analyzed', error: undefined });
+                  } catch (error) { comparison.state = error.code === 409 ? 'stale' : 'failed'; comparison.error = clean(error.message); run.error = clean(error.message); run.state = 'failed'; }
+                } else comparison.state = 'applied';
+              } else { comparison.state = 'failed'; comparison.error = run.error || 'توقّفت مقارنة النسختين قبل اكتمال النتيجة.'; }
+              comparison.lastRun = run.id;
+              comparison.updatedAt = Date.now();
+              try { await saveComparison(p.base, comparison); }
+              catch (error) { run.error ||= clean(error.message); run.state = 'failed'; }
+            }
             run.approvals = [];
             active.delete(input.projectId);
             delete run.handle;
             // Bound memory without discarding the newest job or its workspace.
             for (const [key, old] of runs) if (key !== id && old.state !== 'running' && Date.now() - old.createdAt > 3600_000) runs.delete(key);
           };
-          const context = 'You are working in Sowalif. Work only in /workspace. Implement the requested task and run relevant tests, reporting actual results. For web projects provide a runnable preview: use standalone HTML when appropriate, or build the requested framework into dist/index.html with relative asset URLs (for Vite use base ./). You can also create real downloadable PDF, Word (.docx), Excel (.xlsx), PowerPoint (.pptx), CSV, ZIP and image files whenever the user asks, without requiring a special mode or toggle. Save final deliverables in /workspace/outputs/ with descriptive filenames; put generation scripts outside outputs. Python packages reportlab, docx, openpyxl, pptx, arabic_reshaper and bidi plus Noto Arabic fonts are preinstalled. Use proper RTL and Arabic shaping/fonts for Arabic documents. Verify generated files open correctly; never merely rename plain text to a binary extension. Excel formulas must be real formulas; clearly distinguish calculated/cached values if no calculation engine is available. The workspace may include uploaded binary files and archives; preserve their original bytes. Inspect or extract archive contents only when relevant to the user request. Before extracting, reject absolute paths, parent traversal, symlinks and entries outside the chosen folder; do not overwrite existing files without review. For ZIP output use real compression such as Python zipfile.ZIP_DEFLATED, not a stored-only archive. The app automatically exposes outputs as download links; do not invent public URLs. Reply in the user language. ' + DEPLOYMENT_GUIDANCE + '\n\n' + input.prompt + inputManifestPrompt(originalInputs);
+          const context = comparisonTask ? 'You are working in Sowalif. Reply in the user language. ' + comparisonTask.prompt
+            : 'You are working in Sowalif. Work only in /workspace. Implement the requested task and run relevant tests, reporting actual results. For web projects provide a runnable preview: use standalone HTML when appropriate, or build the requested framework into dist/index.html with relative asset URLs (for Vite use base ./). You can also create real downloadable PDF, Word (.docx), Excel (.xlsx), PowerPoint (.pptx), CSV, ZIP and image files whenever the user asks, without requiring a special mode or toggle. Save final deliverables in /workspace/outputs/ with descriptive filenames; put generation scripts outside outputs. Python packages reportlab, docx, openpyxl, pptx, arabic_reshaper and bidi plus Noto Arabic fonts are preinstalled. Use proper RTL and Arabic shaping/fonts for Arabic documents. Verify generated files open correctly; never merely rename plain text to a binary extension. Excel formulas must be real formulas; clearly distinguish calculated/cached values if no calculation engine is available. The workspace may include uploaded binary files and archives; preserve their original bytes. Inspect or extract archive contents only when relevant to the user request. Before extracting, reject absolute paths, parent traversal, symlinks and entries outside the chosen folder; do not overwrite existing files without review. For ZIP output use real compression such as Python zipfile.ZIP_DEFLATED, not a stored-only archive. The app automatically exposes outputs as download links; do not invent public URLs. Reply in the user language. ' + DEPLOYMENT_GUIDANCE + '\n\n' + input.prompt + inputManifestPrompt(originalInputs);
           try {
             run.handle = launch({ workspace: p.workspace, sessions: p.sessions, image: typeof image === 'string' ? image : IMAGE,
-              config: { engine: input.engine, provider: input.provider, key: input.key, model, prompt: context, budget: Math.max(.1, Math.min(10, Number(input.budget) || 2)), sessionId: p.state.sessions[sessionKey], autoApprove: input.autoApprove === true }, emit, done });
+              ...(comparisonTask ? { reference: comparison.sourceDirectory, readOnlyWorkspace: comparisonTask.mode === 'analyze' } : {}),
+              config: { engine: input.engine, provider: input.provider, key: input.key, model,
+                ...(comparisonTask ? { comparisonMode: comparisonTask.mode, referencePath: '/reference', readOnlyWorkspace: comparisonTask.mode === 'analyze' } : {}),
+                prompt: comparisonTask ? context : context + '\n\n' + (p.state.directory
+                  ? 'Workspace source: original linked project folder. /workspace is mounted directly from that folder, not reconstructed from the browser file list. Inspect the real filesystem with your tools; a file absent from the browser import is not evidence that it is absent from the project. Existing Git metadata, project instructions, local environment files and dependencies remain in the original folder. Use local configuration when needed by build and test commands without printing credentials or copying their values into chat, generated source or publishable outputs.'
+                  : 'Workspace source: imported project copy. Only files actually present under /workspace are available. Inspect the filesystem before editing; do not claim to have read or verified omitted files. If required project configuration or dependencies are missing, identify the missing paths and explain what is needed to run the relevant checks.'),
+                budget: Math.max(.1, Math.min(10, Number(input.budget) || 2)), sessionId: p.state.sessions[sessionKey], autoApprove: input.autoApprove === true }, emit, done });
           } catch (e) { await done(e); }
           return json(res, 202, { id });
         }
