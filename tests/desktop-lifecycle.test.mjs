@@ -10,6 +10,8 @@ const tick = () => new Promise(resolve => setImmediate(resolve));
 function desktop({ pendingLoad = false, loadError, lock = true } = {}) {
   const windows = [];
   const dialogs = [];
+  const storagePaths = new Map([['appData', '/profile']]);
+  const createdDirectories = [];
   let ready, finishLoad;
   let quitCalls = 0;
   let closeCallback;
@@ -20,11 +22,12 @@ function desktop({ pendingLoad = false, loadError, lock = true } = {}) {
     listening: true,
   };
   const app = Object.assign(new EventEmitter(), {
-    setName() {}, setAppUserModelId() {},
+    setName(value) { this.displayName = value; }, setAppUserModelId(value) { this.modelId = value; },
+    setPath(name, value) { storagePaths.set(name, value); },
     requestSingleInstanceLock: () => lock,
     whenReady: () => new Promise(resolve => { ready = resolve; }),
     isReady: () => Boolean(ready),
-    getAppPath: () => '/sowalif', getPath: () => '/profile',
+    getAppPath: () => '/sowalif', getPath: name => storagePaths.get(name) || '/profile',
     getVersion: () => '1.0.0',
     quit() { quitCalls++; },
   });
@@ -69,6 +72,7 @@ function desktop({ pendingLoad = false, loadError, lock = true } = {}) {
     ipcMain: { handle() {} }, Menu: { setApplicationMenu() {}, buildFromTemplate: entries => entries },
     nativeImage: { createFromPath: () => icon }, session: { fromPartition: () => browserSession },
     shell: { openExternal: async () => {} }, join,
+    mkdirSync: (path, options) => { assert.equal(options.recursive, true); createdDirectories.push(path); },
     allowDesktopPermission: () => false, externalWebLink: () => '', isDesktopDocument: () => true,
     ORIGIN: 'http://127.0.0.1:4782', startDesktopServer: async () => server,
     process: Object.assign(new EventEmitter(), { platform: 'win32', pid: 123, env: {}, execPath: '/sowalif/Sowalif.exe' }),
@@ -77,12 +81,23 @@ function desktop({ pendingLoad = false, loadError, lock = true } = {}) {
   });
   const source = readFileSync(new URL('../desktop/main.mjs', import.meta.url), 'utf8').replace(/^import .*;\r?\n/gm, '');
   vm.runInContext(source, ctx);
-  return { app, windows, server, dialogs, timers,
+  return { app, windows, server, dialogs, timers, storagePaths, createdDirectories,
     start: async () => { ready(); await tick(); },
     finishLoad: async () => { finishLoad?.(); await tick(); },
     finishClose: () => closeCallback?.(), quitCalls: () => quitCalls,
   };
 }
+
+test('Nawa AI display branding preserves the original profile, browser partition and Windows application identity', async () => {
+  const d = desktop(); await d.start();
+  assert.equal(d.app.displayName, 'Nawa AI');
+  assert.equal(d.windows[0].options.title, 'نواة AI');
+  assert.equal(d.storagePaths.get('userData'), join('/profile', 'Sowalif'));
+  assert.equal(d.storagePaths.get('sessionData'), join('/profile', 'Sowalif'));
+  assert.deepEqual(d.createdDirectories, [join('/profile', 'Sowalif')]);
+  assert.equal(d.windows[0].options.webPreferences.partition, 'persist:sowalif');
+  assert.equal(d.app.modelId, 'com.sowalif.desktop');
+});
 
 test('closing the desktop window hides to tray and a second launch restores the same window', async () => {
   const d = desktop(); await d.start();

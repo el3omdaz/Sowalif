@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { initProjectComparison } from '../js/project-comparison.js';
+import { initProjectComparison } from '../js/project-comparison.js?v=57';
 
 class Node {
   constructor(tag = 'div') {
@@ -18,7 +18,7 @@ class Node {
   set innerHTML(_value) { assert.fail('comparison data must never be interpolated into HTML'); }
 }
 
-function fixture({ local = true, allowed = true, runResult, getResult, pauseCreate } = {}) {
+function fixture({ local = true, allowed = true, runResult, getResult, pauseCreate, applyError } = {}) {
   const nodes = new Map();
   const node = id => { if (!nodes.has(id)) nodes.set(id, new Node(id.includes('Source') || id.includes('Target') ? 'input' : 'div')); return nodes.get(id); };
   const doc = { querySelector: selector => node(selector.slice(1)), createElement: tag => new Node(tag) };
@@ -35,13 +35,16 @@ function fixture({ local = true, allowed = true, runResult, getResult, pauseCrea
     getTargetDirectory: () => 'C:/Prefilled',
     api: async (path, data) => {
       calls.push({ path, data });
+      if (path.endsWith('/rollback')) { report = { ...report, state: 'rolled-back', backupAvailable: false, features: [] }; return report; }
       if (data) { if (pauseCreate) await pauseCreate; report = structuredClone(scanned); return report; }
       return getResult || report;
     },
     run: async (request, selectedChat) => {
       jobs.push({ request, chat: selectedChat });
       if (runResult) return runResult;
-      report = { ...report, state: request.mode === 'analyze' ? 'analyzed' : 'applied', features: [feature, more], summary: 'تمت مقارنة الميزات' };
+      report = { ...report, state: request.mode === 'analyze' ? 'analyzed' : applyError ? 'failed' : 'applied', features: [feature, more], summary: 'تمت مقارنة الميزات',
+        ...(request.mode === 'apply' ? { backupAvailable: true, changedFiles: [{ path: 'src/login.js', status: 'added' }] } : {}) };
+      if (request.mode === 'apply' && applyError) return { error: applyError };
       return { agentCompleted: true };
     },
     onTargetLinked: async (directory, selectedChat) => { linked.push({ directory, chat: selectedChat }); }, onError: error => errors.push(error),
@@ -69,6 +72,32 @@ test('comparison analyzes first and applies only explicitly selected feature IDs
   assert.deepEqual(f.jobs[1].request, { id: 'comparison-id', mode: 'apply', selectedIds: ['feature-1'] });
   assert.equal(f.node('comparisonApply').disabled, true);
   assert.match(f.node('comparisonStatus').textContent, /اكتمل تنفيذ الاختيارات/);
+});
+
+test('selected apply exposes actual changes and requires an explicit click to roll them back', async () => {
+  const f = fixture(); f.ui.open(); f.node('comparisonSource').value = 'C:/Reference';
+  await f.node('comparisonAnalyze').fire('click');
+  const choice = f.node('comparisonFeatures').querySelectorAll('input')[0]; choice.checked = true; await choice.fire('change');
+  await f.node('comparisonApply').fire('click');
+  assert.equal(f.node('comparisonRollback').classList.contains('hidden'), false);
+  assert.equal(f.calls.some(call => call.path.endsWith('/rollback')), false);
+  assert.equal(f.node('comparisonChangedFiles').children[0].children[0].textContent, 'src/login.js');
+  await f.node('comparisonRollback').fire('click');
+  assert.deepEqual(f.calls.find(call => call.path.endsWith('/rollback')), { path: 'comparisons/comparison-id/rollback', data: { projectId: 'project-1' } });
+  assert.equal(f.node('comparisonRollback').classList.contains('hidden'), true);
+  assert.equal(f.node('comparisonApply').disabled, true);
+  assert.match(f.node('comparisonStatus').textContent, /تم استرجاع/);
+});
+
+test('a partially failed apply reloads the recovery report and keeps rollback available', async () => {
+  const f = fixture({ applyError: 'Build failed after editing' }); f.ui.open(); f.node('comparisonSource').value = 'C:/Reference';
+  await f.node('comparisonAnalyze').fire('click');
+  const choice = f.node('comparisonFeatures').querySelectorAll('input')[0]; choice.checked = true; await choice.fire('change');
+  await f.node('comparisonApply').fire('click');
+  assert.equal(f.node('comparisonRollback').classList.contains('hidden'), false);
+  assert.match(f.node('comparisonStatus').textContent, /Build failed/);
+  await f.node('comparisonRollback').fire('click');
+  assert.match(f.node('comparisonStatus').textContent, /تم استرجاع/);
 });
 
 test('comparison titles, descriptions and file paths render as literal text and keep all inventory entries', async () => {

@@ -35,7 +35,7 @@ test('desktop starts its own loopback service and refuses to reuse an occupied p
   assert.equal(address, '127.0.0.1');
   await assert.rejects(startDesktopServer({ root, dataDir, port }), { code: 'EADDRINUSE' });
   const origin = `http://${address}:${port}`;
-  assert.match(await (await fetch(origin)).text(), /<title>سوالف<\/title>/);
+  assert.match(await (await fetch(origin)).text(), /<title>نواة AI<\/title>/);
   const { csrf } = await (await fetch(`${origin}/api/files/session`)).json();
   assert.match(csrf, /^[a-f0-9]{64}$/);
   const headers = { 'Content-Type': 'application/json', 'X-Sowalif-CSRF': csrf, Origin: 'https://example.org' };

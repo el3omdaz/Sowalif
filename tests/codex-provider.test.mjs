@@ -8,7 +8,7 @@ import { runCodex } from '../server/local-agent/codex.mjs';
 const key = 'sk-or-fake-codex-test-secret';
 const model = 'openai/gpt-5.3-codex';
 
-function fixture(handle, { config, approve = async () => false } = {}) {
+function fixture(handle, { config, approve = async () => false, dependencies = {} } = {}) {
   const child = new EventEmitter();
   child.stdin = new PassThrough();
   child.stdout = new PassThrough();
@@ -32,6 +32,7 @@ function fixture(handle, { config, approve = async () => false } = {}) {
     timeout: 500,
     spawnAgent: (binary, args, options) => { launched = { binary, args, options }; return child; },
     removeAuth: async (...args) => { removed.push(args); },
+    ...dependencies,
   });
   return { run, child, requests, events, removed, launched: () => launched };
 }
@@ -87,7 +88,11 @@ test('Codex retains OpenAI login and removes its persisted API-key file', async 
   await f.run;
   assert.deepEqual(f.requests.find(request => request.method === 'account/login/start').params, { type: 'apiKey', apiKey: key });
   assert.equal(f.requests.find(request => request.method === 'thread/start').params.modelProvider, 'openai');
-  assert.deepEqual(f.launched().args, ['app-server', '-c', 'model_provider="openai"']);
+  const overrides = f.launched().args.filter((_, index, args) => args[index - 1] === '-c');
+  assert.equal(overrides.find(value => value.startsWith('model_provider=')), 'model_provider="openai"');
+  assert.equal(overrides.find(value => value.startsWith('agents.enabled=')), 'agents.enabled=false');
+  assert.equal(overrides.some(value => value.startsWith('mcp_servers.')), false);
+  assert.equal(overrides.some(value => value.startsWith('agents.max_concurrent_threads_per_session=')), false);
   assert.equal(Object.hasOwn(f.launched().options.env, 'OPENROUTER_API_KEY'), false);
   assert.equal(f.launched().args.join(' ').includes(key), false);
   assert.equal(f.removed.length, 1);
@@ -131,4 +136,36 @@ test('Codex validates provider, key and full OpenRouter model before starting a 
   controller.abort();
   await assert.rejects(runCodex({ provider: 'openrouter', key, model }, { ...handlers, signal: controller.signal }, { spawnAgent }), /الإيقاف/);
   assert.equal(launched, 0);
+});
+
+test('Codex browser tools and team delegation require explicit task opt-in and keep credentials out of MCP configuration', async () => {
+  const enabled = fixture(finish, { config: { browserTools: true, teamMode: true, runtime: 'windows' }, dependencies: {
+    workspace: 'C:\\project', browserScript: 'C:\\sowalif\\browser-mcp.mjs', nodeBinary: 'C:\\node\\node.exe',
+  } });
+  await enabled.run;
+  const settings = enabled.launched().args.filter((_, index, args) => args[index - 1] === '-c');
+  assert.ok(settings.includes('agents.enabled=true'));
+  assert.ok(settings.includes('agents.max_concurrent_threads_per_session=2'));
+  assert.ok(settings.includes('mcp_servers.sowalif_browser.command="C:\\\\node\\\\node.exe"'));
+  assert.ok(settings.includes('mcp_servers.sowalif_browser.args=["C:\\\\sowalif\\\\browser-mcp.mjs"]'));
+  assert.ok(settings.includes('mcp_servers.sowalif_browser.env.SOWALIF_BROWSER_WORKSPACE="C:\\\\project"'));
+  assert.ok(settings.includes('mcp_servers.sowalif_browser.env.OPENROUTER_API_KEY=""'));
+  assert.equal(enabled.launched().args.join(' ').includes(key), false);
+  const disabled = fixture(finish, { config: { browserTools: true, teamMode: false, comparisonMode: 'analyze' } });
+  await disabled.run;
+  assert.equal(disabled.launched().args.some(value => value.startsWith('mcp_servers.')), false);
+  assert.ok(disabled.launched().args.includes('agents.enabled=false'));
+});
+
+test('native Codex dependencies preserve host workspace sandbox, approval policy, Git overrides and hidden process', async () => {
+  const sandboxPolicy = { type: 'workspaceWrite', writableRoots: ['C:\\project'], networkAccess: true };
+  const f = fixture(finish, { dependencies: { workspace: 'C:\\project', home: 'C:\\private\\codex', binary: 'C:\\tools\\codex.exe',
+    sandboxPolicy, approvalPolicy: 'never', envOverrides: { GIT_DIR: 'C:\\private\\git', GIT_WORK_TREE: 'C:\\project' } } });
+  await f.run;
+  assert.equal(f.launched().binary, 'C:\\tools\\codex.exe');
+  assert.equal(f.launched().options.cwd, 'C:\\project');
+  assert.equal(f.launched().options.windowsHide, true);
+  assert.equal(f.launched().options.env.GIT_DIR, 'C:\\private\\git');
+  assert.equal(f.requests.find(request => request.method === 'thread/start').params.approvalPolicy, 'never');
+  assert.deepEqual(f.requests.find(request => request.method === 'turn/start').params.sandboxPolicy, sandboxPolicy);
 });

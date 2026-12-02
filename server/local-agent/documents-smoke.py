@@ -24,14 +24,14 @@ with TemporaryDirectory() as folder:
     pdfmetrics.registerFont(TTFont('Arabic', '/usr/share/fonts/truetype/noto/NotoNaskhArabic-Regular.ttf'))
     pdf = canvas.Canvas(str(root / 'report.pdf'))
     pdf.setFont('Arabic', 18)
-    pdf.drawRightString(550, 760, get_display(arabic_reshaper.reshape('تقرير سوالف')))
+    pdf.drawRightString(550, 760, get_display(arabic_reshaper.reshape('تقرير نواة AI')))
     pdf.save()
     assert (root / 'report.pdf').read_bytes().startswith(b'%PDF-')
     word = Document()
-    word.add_heading('تقرير سوالف', 0)
+    word.add_heading('تقرير نواة AI', 0)
     word.add_paragraph('Document creation smoke test')
     word.save(root / 'report.docx')
-    assert Document(root / 'report.docx').paragraphs[0].text == 'تقرير سوالف'
+    assert Document(root / 'report.docx').paragraphs[0].text == 'تقرير نواة AI'
     book = Workbook()
     book.active.append(['الكمية', 'السعر', 'الإجمالي'])
     book.active.append([2, 10, '=A2*B2'])
@@ -41,7 +41,7 @@ with TemporaryDirectory() as folder:
     assert reopened.active['C2'].value == '=A2*B2'
     slides = Presentation()
     slide = slides.slides.add_slide(slides.slide_layouts[6])
-    slide.shapes.add_textbox(Inches(1), Inches(1), Inches(5), Inches(1)).text = 'سوالف'
+    slide.shapes.add_textbox(Inches(1), Inches(1), Inches(5), Inches(1)).text = 'نواة AI'
     slides.save(root / 'slides.pptx')
     assert len(Presentation(root / 'slides.pptx').slides) == 1
     for name in ['report.docx', 'budget.xlsx', 'slides.pptx']:

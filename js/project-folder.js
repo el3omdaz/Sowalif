@@ -1,4 +1,4 @@
-import { readProjectFiles, validProjectPath, projectPathIssue, projectFileBytes, projectFileFromBytes, projectFileSignature, isBinaryProjectFile } from './project.js?v=53';
+import { readProjectFiles, validProjectPath, projectPathIssue, projectFileBytes, projectFileFromBytes, projectFileSignature, isBinaryProjectFile } from './project.js?v=57';
 
 export async function readProjectDirectory(root, { onSkipped = () => {}, onProgress = () => {} } = {}) {
   const items = [];
@@ -47,7 +47,7 @@ async function readCurrent(root, path) {
 
 export async function writeProjectDirectory(root, baseline, files, removed, beforeWrite = async () => {}) {
   if (root.requestPermission && await root.requestPermission({ mode: 'readwrite' }) !== 'granted') {
-    throw new Error('اسمح لسوالف بالكتابة على المجلد، ثم حاول مرة ثانية.');
+    throw new Error('اسمح لنواة AI بالكتابة على المجلد، ثم حاول مرة ثانية.');
   }
   const edits = files.filter(file => baseline.get(file.path) !== projectFileSignature(file));
   const deletions = removed.filter(path => baseline.has(path)).map(path => ({ path }));
@@ -58,7 +58,7 @@ export async function writeProjectDirectory(root, baseline, files, removed, befo
     if (!validProjectPath(path)) throw new Error('مسار الملف غير مدعوم.');
     const actual = await readCurrent(root, path);
     if (actual !== baseline.get(path) && actual !== expected(file)) {
-      throw new Error(`تغيّر الملف خارج سوالف: ${path}. أعد ربط المجلد لمراجعته قبل الحفظ.`);
+      throw new Error(`تغيّر الملف خارج نواة AI: ${path}. أعد ربط المجلد لمراجعته قبل الحفظ.`);
     }
     return actual;
   }

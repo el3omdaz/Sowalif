@@ -2,7 +2,7 @@
 // feature selection before the coding engine can change the target folder.
 export function initProjectComparison({ getChat, isLocal, canStart = () => true, api, run,
   onTargetLinked = async () => {}, getTargetDirectory = () => '', getProjectId = chat => chat.id,
-  onError = () => {}, document: doc = document } = {}) {
+  onError = () => {}, bindOpen = true, document: doc = document } = {}) {
   const $ = id => doc.querySelector(`#${id}`);
   const sheet = $('comparisonSheet');
   if (!sheet) return { open() {}, refresh: async () => {}, isBusy: () => false };
@@ -10,13 +10,14 @@ export function initProjectComparison({ getChat, isLocal, canStart = () => true,
   const target = $('comparisonTarget');
   const compare = $('comparisonAnalyze');
   const apply = $('comparisonApply');
+  const rollback = $('comparisonRollback');
   const status = $('comparisonStatus');
   const records = new Map();
   let busy = false;
   let currentChatId = '';
   let generation = 0;
   const statusLabels = { 'source-only': 'في النسخة الأولى فقط', 'target-only': 'في النسخة الثانية فقط', modified: 'مختلف', unchanged: 'متطابق' };
-  const reasonLabels = { 'git-metadata': 'بيانات Git الداخلية', 'private-config': 'إعدادات خاصة', environment: 'إعدادات البيئة', 'reserved-name': 'اسم محجوز', 'invalid-path': 'مسار غير صالح', generated: 'ملفات مولّدة أو مكتبات', dependency: 'مكتبات المشروع', symlink: 'رابط رمزي' };
+  const reasonLabels = { 'git-metadata': 'بيانات Git الداخلية', 'private-config': 'إعدادات خاصة', environment: 'إعدادات البيئة', 'reserved-name': 'اسم محجوز', 'invalid-path': 'مسار غير صالح', 'generated-directory': 'ملفات مولّدة أو مكتبات', 'symbolic-link': 'رابط رمزي', 'unsupported-entry': 'عنصر غير منتظم في المجلد', generated: 'ملفات مولّدة أو مكتبات', dependency: 'مكتبات المشروع', symlink: 'رابط رمزي' };
   const make = (tag, text = '', className = '') => { const node = doc.createElement(tag); node.textContent = text; if (className) node.className = className; return node; };
   const sameChat = chat => getChat()?.id === chat.id;
   const record = () => records.get(currentChatId);
@@ -29,6 +30,7 @@ export function initProjectComparison({ getChat, isLocal, canStart = () => true,
     compare.disabled = busy || !local;
     const entry = record();
     apply.disabled = busy || !local || entry?.data?.state !== 'analyzed' || !entry?.selected.size;
+    if (rollback) { rollback.classList.toggle('hidden', !entry?.data?.backupAvailable); rollback.disabled = busy || !local; }
     for (const checkbox of $('comparisonFeatures').querySelectorAll('input')) checkbox.disabled = busy || entry?.data?.state !== 'analyzed';
     $('comparisonSelection').textContent = entry?.data?.features?.length ? `المحدد: ${entry.selected.size} من ${entry.data.features.length}` : '';
   }
@@ -39,6 +41,8 @@ export function initProjectComparison({ getChat, isLocal, canStart = () => true,
     $('comparisonFeatures').replaceChildren();
     $('comparisonFileList').replaceChildren();
     $('comparisonExcludedList').replaceChildren();
+    $('comparisonChangedFiles')?.replaceChildren();
+    $('comparisonChanged')?.classList.toggle('hidden', !data?.changedFiles?.length);
     if (!data) { controls(); return; }
     if (!Array.isArray(data.files) || !Array.isArray(data.features)) throw new Error('تقرير المقارنة غير مكتمل. أعد المقارنة.');
     const counts = data.counts || {};
@@ -62,7 +66,7 @@ export function initProjectComparison({ getChat, isLocal, canStart = () => true,
       $('comparisonExcludedList').append(row);
     }
     $('comparisonFeatureHint').textContent = data.features.length
-      ? 'اختر الميزات التي تريد نقلها إلى النسخة الثانية. تعديلات النسخة الثانية الخاصة بها تُحفظ أثناء الدمج.'
+      ? 'اختر الميزات التي تريد نقلها. يدمج المحرك اختياراتك مع مراعاة تخصيص النسخة الثانية؛ راجع فروق النتيجة والاختبارات.'
       : data.state === 'analyzed' ? 'لم تُقترح ميزات للنقل في هذه المقارنة.' : 'يقرأ محرك البرمجة النسختين لتجهيز قائمة الميزات.';
     for (const feature of data.features) {
       if (typeof feature.id !== 'string' || typeof feature.title !== 'string') throw new Error('قائمة الميزات غير صالحة. أعد المقارنة.');
@@ -78,6 +82,14 @@ export function initProjectComparison({ getChat, isLocal, canStart = () => true,
       if (feature.paths?.length) { const paths = make('small', feature.paths.join(' · '), 'muted'); paths.dir = 'ltr'; body.append(paths); }
       if (feature.checks?.length) body.append(make('small', `الفحص المقترح: ${feature.checks.join('، ')}`, 'muted'));
       label.append(input, body); $('comparisonFeatures').append(label);
+    }
+    const changes = data.changedFiles || [];
+    if ($('comparisonChangedSummary')) $('comparisonChangedSummary').textContent = `الملفات التي تغيّرت بعد التنفيذ (${changes.length})`;
+    for (const file of changes) {
+      const row = make('li');
+      const path = make('bdi', file.path); path.dir = 'ltr';
+      row.append(path, make('span', ` — ${{ added: 'إضافة', modified: 'تعديل', deleted: 'حذف' }[file.status] || file.status}`));
+      $('comparisonChangedFiles')?.append(row);
     }
     controls();
   }
@@ -106,7 +118,7 @@ export function initProjectComparison({ getChat, isLocal, canStart = () => true,
   async function perform(mode) {
     const chat = getChat();
     if (!chat || busy) return;
-    if (!isLocal()) return notice('افتح نسخة سوالف المحلية على الكمبيوتر لمقارنة المجلدين.');
+    if (!isLocal()) return notice('افتح نسخة نواة AI المحلية على الكمبيوتر لمقارنة المجلدين.');
     if (!canStart()) return notice('انتظر انتهاء العملية الحالية قبل بدء المقارنة.');
     const token = ++generation;
     let entry = record();
@@ -117,7 +129,7 @@ export function initProjectComparison({ getChat, isLocal, canStart = () => true,
       if (mode === 'analyze') {
         notice('أفحص الملفات في النسختين…');
         const data = await api('comparisons', { projectId: getProjectId(chat), sourceDirectory: source.value.trim(), targetDirectory: target.value.trim() });
-        if (!data || typeof data.id !== 'string') throw new Error('تعذّر إنشاء المقارنة. حدّث خدمة سوالف المحلية ثم حاول مرة ثانية.');
+        if (!data || typeof data.id !== 'string') throw new Error('تعذّر إنشاء المقارنة. حدّث خدمة نواة AI المحلية ثم حاول مرة ثانية.');
         entry = { id: data.id, data, selected: new Set(), source: data.sourceDirectory || source.value.trim(), target: data.targetDirectory || target.value.trim() };
         records.set(chat.id, entry);
         await onTargetLinked(entry.target, chat);
@@ -137,7 +149,26 @@ export function initProjectComparison({ getChat, isLocal, canStart = () => true,
         render(data);
         notice(mode === 'analyze' ? 'اكتملت المقارنة. اختر الميزات المطلوبة؛ لن يبدأ التعديل قبل اختيارك.' : 'اكتمل تنفيذ الاختيارات على النسخة الثانية. راجع الملفات ونتائج الفحص في سجل المحرك.');
       }
-    } catch (error) { fail(error, chat, entry); }
+    } catch (error) {
+      if (mode === 'apply' && entry) {
+        try { await load(chat, entry.id); } catch { /* Keep the original execution error. */ }
+      }
+      fail(error, chat, entry);
+    }
+    finally { busy = false; controls(); }
+  }
+
+  async function restore() {
+    const chat = getChat(), entry = record();
+    if (!chat || busy || !entry?.data?.backupAvailable || !isLocal() || !canStart()) return;
+    busy = true; controls(); notice('أتحقق من التعديلات وأسترجع النسخة الثانية قبل النقل…');
+    try {
+      const restored = await api(`comparisons/${encodeURIComponent(entry.id)}/rollback`, { projectId: getProjectId(chat) });
+      if (restored?.error) throw new Error(restored.error);
+      entry.selected.clear();
+      await load(chat, entry.id);
+      if (sameChat(chat)) notice('تم استرجاع ملفات النسخة الثانية قبل النقل. ابدأ مقارنة جديدة لاختيار تعديلات أخرى.');
+    } catch (error) { if (sameChat(chat)) notice(error.message || 'تعذّر الاسترجاع.'); onError(error); }
     finally { busy = false; controls(); }
   }
 
@@ -150,7 +181,7 @@ export function initProjectComparison({ getChat, isLocal, canStart = () => true,
     target.value = entry?.target || getTargetDirectory(chat) || '';
     sheet.classList.remove('hidden');
     render(entry?.data);
-    notice(!isLocal() ? 'افتح نسخة سوالف المحلية على الكمبيوتر لمقارنة المجلدين.'
+    notice(!isLocal() ? 'افتح نسخة نواة AI المحلية على الكمبيوتر لمقارنة المجلدين.'
       : busy ? 'المقارنة أو تنفيذ الاختيارات جارٍ في سجل المحرك.' : entry?.data?.error || 'الأولى مرجع للقراءة فقط. التعديل يكون على النسخة الثانية بعد اختيار الميزات.');
     controls();
   }
@@ -170,6 +201,7 @@ export function initProjectComparison({ getChat, isLocal, canStart = () => true,
   source.addEventListener('input', invalidate); target.addEventListener('input', invalidate);
   compare.addEventListener('click', () => perform('analyze'));
   apply.addEventListener('click', () => perform('apply'));
-  $('openComparison')?.addEventListener('click', open);
+  rollback?.addEventListener('click', restore);
+  if (bindOpen) $('openComparison')?.addEventListener('click', open);
   return { open, refresh, isBusy: () => busy };
 }

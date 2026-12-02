@@ -1,6 +1,6 @@
-import { settings, getBlob, profileId } from './db.js?v=50';
-import { uploadFile } from './kie.js?v=51';
-import { uploadCloudFile, signCloudFile } from './cloud.js?v=50';
+import { settings, getBlob, profileId } from './db.js?v=57';
+import { uploadFile } from './kie.js?v=57';
+import { uploadCloudFile, signCloudFile } from './cloud.js?v=57';
 
 const dataUrl = blob => new Promise((resolve, reject) => {
   const reader = new FileReader();
@@ -28,7 +28,7 @@ export async function resolveReferences(files, { provider, inline = false, signa
     if (inline) { urls.push(await dataUrl(blob)); continue; }
     if (!['image/jpeg', 'image/png', 'image/webp'].includes(blob.type)) throw new Error('استخدم صور JPG أو PNG أو WebP للمراجع.');
     if (blob.size > 10 * 1024 * 1024) throw new Error('حجم الصورة المرجعية يجب ألا يتجاوز 10 ميغابايت.');
-    onStatus(`يرفع الصورة ${index + 1} من ${files.length} عبر ${useCloud ? 'تخزين سوالف الخاص' : uploadToKie ? 'kie.ai' : 'PiAPI'}…`);
+    onStatus(`يرفع الصورة ${index + 1} من ${files.length} عبر ${useCloud ? 'تخزين نواة AI الخاص' : uploadToKie ? 'kie.ai' : 'PiAPI'}…`);
     const extension = blob.type === 'image/jpeg' ? 'jpg' : blob.type.split('/')[1];
     let url;
     if (useCloud) { const uploaded = await uploadCloudFile(file, blob, signal); Object.assign(file, uploaded); url = uploaded.url; }

@@ -12,7 +12,7 @@ export async function startLocalApp({ request = fetch, launch = spawn, base = ro
   try { const response = await request(url + 'api/agent/status', { signal: AbortSignal.timeout(1500) }); state = await response.json(); } catch {}
   const running = state?.local === true;
   if (running && (!Number.isInteger(state.fileSearchVersion) || state.fileSearchVersion < FILE_SEARCH_VERSION)) {
-    error('خدمة سوالف المفتوحة بالخلفية تحتاج إعادة تشغيل لتفعيل تحديث بحث الملفات. أعد تشغيل خدمة سوالف ثم افتح Start-Sowalif.cmd. إذا تعذّر إيقاف الخدمة، أعد تشغيل الكمبيوتر.');
+    error('خدمة نواة AI المفتوحة بالخلفية تحتاج إعادة تشغيل لتفعيل تحديث بحث الملفات. أعد تشغيل خدمة نواة AI ثم افتح Start-Sowalif.cmd. إذا تعذّر إيقاف الخدمة، أعد تشغيل الكمبيوتر.');
     return false;
   }
   if (!running) {
@@ -23,7 +23,7 @@ export async function startLocalApp({ request = fetch, launch = spawn, base = ro
       child.unref();
     } finally { await out.close(); }
   }
-  log('Sowalif: ' + url);
+  log('Nawa AI: ' + url);
   // The launcher is explicitly opened by the user to open their local app.
   if (platform === 'win32') launch('powershell.exe', ['-NoProfile', '-Command', `Start-Process '${url}'`], { windowsHide: true, stdio: 'ignore' }).unref();
   return true;

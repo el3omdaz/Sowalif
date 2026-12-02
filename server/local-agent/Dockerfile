@@ -13,7 +13,9 @@ ENV PATH="/opt/documents/bin:$PATH"
 WORKDIR /opt/sowalif-agent
 COPY package*.json ./
 RUN npm install --omit=dev --ignore-scripts && npm cache clean --force
-COPY worker.mjs codex.mjs antigravity.mjs opencode.mjs agent-policy.mjs smoke.mjs codex-smoke.mjs ./
+ENV PLAYWRIGHT_BROWSERS_PATH=/opt/sowalif-browsers
+RUN npx playwright install --with-deps chromium && chmod -R a+rX /opt/sowalif-browsers
+COPY worker.mjs codex.mjs antigravity.mjs opencode.mjs agent-policy.mjs browser-mcp.mjs smoke.mjs codex-smoke.mjs comparison-smoke.mjs ./
 COPY documents-smoke.py ./
 RUN mkdir /workspace /sessions && chown node:node /workspace /sessions
 USER node

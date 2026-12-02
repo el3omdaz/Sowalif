@@ -153,7 +153,7 @@ test('Codex OpenRouter requires its updated runtime, keeps document tools and se
   const dataDir = await mkdtemp(join(tmpdir(), 'sowalif-codex-provider-'));
   let image = 'sowalif-coding-agent:3';
   const launches = [], checks = [];
-  const server = createLocalServer({ dataDir, ready: async (...args) => { checks.push(args); return image; }, launch(options) {
+  const server = createLocalServer({ dataDir, nativeReady: async () => ({ available: false }), ready: async (...args) => { checks.push(args); return image; }, launch(options) {
     launches.push(options); return { stop() {} };
   } });
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));

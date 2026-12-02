@@ -281,7 +281,7 @@ export function connectedAccounts({ googleToken, microsoftToken } = {}, request 
           presentation: ['application/pdf', 'pdf'],
           drawing: ['application/pdf', 'pdf'],
         }[fileType];
-        if (!output) throw new Error('هذا النوع لا يدعم التنزيل المباشر من سوالف. افتحه في Google Drive.');
+        if (!output) throw new Error('هذا النوع لا يدعم التنزيل المباشر من نواة AI. افتحه في Google Drive.');
         const [format, extension] = output;
         return { name: `${name}.${extension}`, blob: await api(provider, withParams(`${url}/export`, { mimeType: format }), { binary: true }) };
       }

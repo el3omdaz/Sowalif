@@ -1,13 +1,13 @@
 // دورة الرد: يرسل المحادثة للنموذج، ينفذ أدوات البحث والرسم إن طلبها، ويبث كل شيء للواجهة
-import { saveChat, getBlob, putBlob, deleteBlob, settings } from './db.js?v=50';
-import { modelById, SEARCH_MODEL, OR_AUDIO_MODEL } from './models.js?v=51';
-import { runModel, ask, uploadFile, saveRemote, createKieMediaTask, readKieMediaTask } from './kie.js?v=51';
-import { preparePersonalContext } from './memory.js?v=50';
-import { mediaIntent, mediaSpec, referencePlan, createMedia, waitMedia } from './piapi.js?v=50';
-import { resolveReferences } from './media-references.js?v=51';
-import { mediaProvider, kieMediaSpec } from './media.js?v=50';
-import { withMediaCallback } from './media-push.js?v=50';
-import { PROJECT_PROMPT, extractProjectProposal } from './project.js?v=53';
+import { saveChat, getBlob, putBlob, deleteBlob, settings } from './db.js?v=57';
+import { modelById, SEARCH_MODEL, OR_AUDIO_MODEL } from './models.js?v=57';
+import { runModel, ask, uploadFile, saveRemote, createKieMediaTask, readKieMediaTask } from './kie.js?v=57';
+import { preparePersonalContext } from './memory.js?v=57';
+import { mediaIntent, mediaSpec, referencePlan, createMedia, waitMedia } from './piapi.js?v=57';
+import { resolveReferences } from './media-references.js?v=57';
+import { mediaProvider, kieMediaSpec } from './media.js?v=57';
+import { withMediaCallback } from './media-push.js?v=57';
+import { PROJECT_PROMPT, extractProjectProposal } from './project.js?v=57';
 import { PROMPT_STUDIO_SYSTEM, extractImagePrompt } from './prompt-studio.js?v=50';
 import { readZipEntries } from './zip-text.js?v=50';
 import { xlsxText } from './xlsx-text.js?v=50';
@@ -82,7 +82,7 @@ async function attachmentOriginalBlob(file, signal, onProgress) {
   signal?.throwIfAborted();
   let blob = file.localFile ? await getBlob(file.localFile) : undefined;
   if (!(blob instanceof Blob) && file.originalStoragePath) {
-    const { resolveAttachmentOriginal } = await import('./cloud.js?v=50');
+    const { resolveAttachmentOriginal } = await import('./cloud.js?v=57');
     blob = await resolveAttachmentOriginal(file, { signal, onProgress });
   }
   if (!(blob instanceof Blob)) throw new Error('الأصل غير موجود على هذا الجهاز. أعد إرفاق الملف.');
@@ -155,7 +155,7 @@ async function readAttachmentDocument(file, { modelId, signal, onProgress, retry
     let originalError;
     if (!(original instanceof Blob) && file.originalStoragePath) {
       try {
-        const { resolveAttachmentOriginal } = await import('./cloud.js?v=50');
+        const { resolveAttachmentOriginal } = await import('./cloud.js?v=57');
         original = await resolveAttachmentOriginal(file, { signal, onProgress });
       } catch (error) { signal?.throwIfAborted(); originalError = error; }
     }

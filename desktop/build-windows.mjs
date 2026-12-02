@@ -86,7 +86,7 @@ async function stageApplication(destination) {
     }
   }
   await writeFile(join(destination, 'package.json'), JSON.stringify({
-    name: 'sowalif-desktop', productName: 'Sowalif', version: '1.0.0', type: 'module', main: 'desktop/main.mjs',
+    name: 'sowalif-desktop', productName: 'Nawa AI', version: '1.0.0', type: 'module', main: 'desktop/main.mjs',
   }, null, 2) + '\n');
 }
 
@@ -131,11 +131,11 @@ const shortcuts = [
   'set "SOWALIF_DESKTOP_FOLDER=%~dp0"',
   `powershell.exe -NoProfile -Command "${shortcutScript}"`,
   'if errorlevel 1 (',
-  '  echo Could not add the Sowalif shortcuts.',
+  '  echo Could not add the Nawa AI shortcuts.',
   '  pause',
   '  exit /b 1',
   ')',
-  'echo Sowalif was added to the desktop and Start menu.',
+  'echo Nawa AI was added to the desktop and Start menu.',
   'pause',
   '',
 ].join('\r\n');

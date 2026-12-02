@@ -1,6 +1,6 @@
-import { settings, saveChat, saveProject, profileId, getBlob } from './db.js?v=50';
-import { mergeProjectFiles, validProjectPath, isBinaryProjectFile, projectFileSignature } from './project.js?v=53';
-import { preparePersonalContext } from './memory.js?v=50';
+import { settings, saveChat, saveProject, profileId, getBlob } from './db.js?v=57';
+import { mergeProjectFiles, validProjectPath, isBinaryProjectFile, projectFileSignature } from './project.js?v=57';
+import { preparePersonalContext } from './memory.js?v=57';
 import { CODING_ENGINES, CODING_PROVIDERS, codingEngineById, codingEngineName, codingModelConfig } from './agent-engines.js?v=51';
 
 let csrf = '';
@@ -32,6 +32,13 @@ export function agentCredentials() {
   const modelConfig = codingModelConfig(spec, provider);
   return { engine, provider, providerSetting, key: settings.get(keyName, ''), keyName, ...modelConfig, model: settings.get(modelConfig.modelSetting, '') || modelConfig.defaultModel };
 }
+export function agentExecution(chat) {
+  const saved = chat?.id ? settings.get(`agentExecution.${projectId(chat)}`, {}) : {};
+  return { runtime: 'docker', timeoutMinutes: 0, maxTurns: 100, memoryMb: 3072, cpus: 2, browserTools: true, teamMode: false, ...saved };
+}
+export function saveAgentExecution(chat, value) {
+  return Boolean(chat?.id && settings.set(`agentExecution.${projectId(chat)}`, value));
+}
 async function api(path, data, signal) {
   if (!localAgentOrigin()) throw new Error('افتح نسخة الكمبيوتر: http://127.0.0.1:4781');
   const response = await fetch(`/api/agent/${path}`, {
@@ -50,9 +57,15 @@ export async function localStatus() {
   return state;
 }
 export async function agentComparisonApi(path, data) {
-  if (!/^comparisons(?:\/[^/?]+\?projectId=[^&#]+)?$/.test(path)) throw new Error('طلب مقارنة غير صالح');
+  if (!/^comparisons(?:\/[^/?]+(?:\?projectId=[^&#]+|\/rollback))?$/.test(path)) throw new Error('طلب مقارنة غير صالح');
   const status = await localStatus();
-  if (status.comparisonVersion !== 1) throw new Error('أعد تشغيل خدمة سوالف المحلية لتفعيل مقارنة النسختين، وحدّث بيئة المحرك باستخدام npm run agent:setup.');
+  if (status.comparisonVersion !== 1) throw new Error('أعد تشغيل خدمة نواة AI المحلية لتفعيل مقارنة النسختين، وحدّث بيئة المحرك باستخدام npm run agent:setup.');
+  return api(path, data);
+}
+export async function agentWorkApi(path, data) {
+  if (!['tasks', 'workspaces'].includes(path)) throw new Error('طلب شغل غير صالح');
+  const status = await localStatus();
+  if (status.executionVersion !== 1) throw new Error('أعد تشغيل خدمة نواة AI لتفعيل أدوات الشغل الجديدة.');
   return api(path, data);
 }
 export async function linkAgentDirectory(chat, directory) {
@@ -64,6 +77,7 @@ export async function agentGit(chat, action, message) {
   return api('git', { projectId: projectId(chat), action, message });
 }
 export const answerAgent = (runId, id, allow) => api(`runs/${encodeURIComponent(runId)}/approval`, { id, allow });
+export const answerStopTask = runId => api(`runs/${encodeURIComponent(runId)}/stop`, {});
 export function agentArtifactUrl(chat, file) {
   if (!localAgentOrigin() || typeof file?.path !== 'string' || !file.path.startsWith('outputs/') || !validProjectPath(file.path)) return '';
   return `/api/agent/artifact?project=${encodeURIComponent(projectId(chat))}&path=${encodeURIComponent(file.path)}`;
@@ -95,7 +109,7 @@ async function applyRunProject(chat, reply, run) {
     if ((Number.isSafeInteger(baseline) && (chat.project?.revision || 0) !== baseline)
         || (Array.isArray(run.before) && !sameFiles(before, run.before))
         || (!Number.isSafeInteger(baseline) && !Array.isArray(run.before) && !sameFiles(before, run.files))) {
-      throw reconciliationError('تغيّرت ملفات سوالف أثناء التنفيذ. حفظت نتيجة الكمبيوتر دون استبدال تعديلاتك الأحدث؛ راجع النسختين قبل المتابعة.');
+      throw reconciliationError('تغيّرت ملفات نواة AI أثناء التنفيذ. حفظت نتيجة الكمبيوتر دون استبدال تعديلاتك الأحدث؛ راجع النسختين قبل المتابعة.');
     }
   }
   const files = hasFiles ? mergeProjectFiles([], run.files) : before;
@@ -181,7 +195,7 @@ export async function stageAgentAttachments(chat, emit = () => {}, signal) {
     let blob, name = file.originalName || file.name || 'attachment';
     if (file.localFile && !file.localText) blob = await getBlob(file.localFile);
     if (!(blob instanceof Blob) && file.originalStoragePath) {
-      const { resolveAttachmentOriginal } = await import('./cloud.js?v=50');
+      const { resolveAttachmentOriginal } = await import('./cloud.js?v=57');
       blob = await resolveAttachmentOriginal(file, { signal, onProgress: text => emit('status', { text }) });
     }
     // Earlier app versions retained extracted text instead of the original.
@@ -219,6 +233,14 @@ export async function stageAgentAttachments(chat, emit = () => {}, signal) {
 
 export async function collectAgentRun(chat, reply, emit, signal) {
   if (!csrf) await localStatus();
+  delete reply.agentBackground;
+  const detach = () => {
+    reply.agentBackground = true;
+    delete reply.error; delete reply.stopped;
+    reply.text ||= 'المهمة تعمل في الخلفية على الكمبيوتر. افتح أدوات الشغل لمتابعتها.';
+    emit('status', { text: 'المهمة مستمرة في الخلفية؛ تقدر تفتح مشروعًا آخر.' });
+    return reply;
+  };
   try {
     while (!signal?.aborted) {
       const run = await api(`runs/${encodeURIComponent(reply.agentRunId)}`, undefined, signal);
@@ -226,9 +248,10 @@ export async function collectAgentRun(chat, reply, emit, signal) {
       emit('status', { text: run.approvals?.length ? 'بانتظار موافقتك على أمر داخل المشروع…' : `يعمل ${codingEngineName(reply.agentEngine)} على الكمبيوتر…` });
       await pause(signal);
     }
+    if (signal?.reason?.background === true) return detach();
     return await stopAndCollect(chat, reply, emit);
   } catch (error) {
-    if (signal?.aborted) return await stopAndCollect(chat, reply, emit);
+    if (signal?.aborted) return signal.reason?.background === true ? detach() : await stopAndCollect(chat, reply, emit);
     reply.error = error.reconciliation ? error.message : 'انقطع الاتصال بالمهمة. التنفيذ محفوظ؛ اكتب «كمل» لأتابع نفس المهمة تلقائيًا. ' + error.message;
     return reply;
   }
@@ -237,6 +260,7 @@ export async function collectAgentRun(chat, reply, emit, signal) {
 async function reconcileBeforeRun(chat, reply, emit, signal) {
   signal?.throwIfAborted();
   const state = await api(`project?id=${encodeURIComponent(projectId(chat))}`, undefined, signal);
+  if (state.recoveryRequired) throw reconciliationError('توقّفت خدمة التنفيذ قبل حفظ النتيجة النهائية. افتح أدوات الشغل واسترجع نتيجة المهمة، ثم اكتب «كمل».');
   const previous = [...chat.messages].reverse().find(message => message.agentRunId || message.agentSubmissionPending);
   const workspaceRevision = chat.project?.agentWorkspaceRevision || 0;
   const unresolved = previous && (!previous.agentCompleted || previous.agentNeedsReconcile);
@@ -283,7 +307,7 @@ async function reconcileBeforeRun(chat, reply, emit, signal) {
   const unchanged = Number.isSafeInteger(baseline) && (chat.project?.revision || 0) === baseline;
   const identical = Array.isArray(state.files) && sameFiles(chat.project?.files || [], state.files);
   if (!state.directory && !unchanged && !identical) {
-    throw reconciliationError('نسخة الكمبيوتر وملفات سوالف مختلفتان، ولا يوجد أساس محفوظ لدمجهما بأمان. احتفظت بالنسختين؛ راجعهما قبل بدء تنفيذ جديد.');
+    throw reconciliationError('نسخة الكمبيوتر وملفات نواة AI مختلفتان، ولا يوجد أساس محفوظ لدمجهما بأمان. احتفظت بالنسختين؛ راجعهما قبل بدء تنفيذ جديد.');
   }
   const recovered = { ...state, state: 'completed', text: previous?.text || '',
     projectRevision: unchanged ? baseline : chat.project?.revision || 0,
@@ -323,13 +347,13 @@ export async function respondLocal(chat, emit, signal, { research } = {}) {
     submittingProjects.add(id); ownsSubmission = true;
     const status = await localStatus();
     if (!status.ready) throw new Error('بيئة المحرك غير جاهزة؛ شغّل npm run agent:setup على الكمبيوتر');
-    if (comparison && status.comparisonVersion !== 1) throw new Error('أعد تشغيل خدمة سوالف وحدّث بيئة المحرك لتفعيل مقارنة النسختين.');
+    if (comparison && status.comparisonVersion !== 1) throw new Error('أعد تشغيل خدمة نواة AI وحدّث بيئة المحرك لتفعيل مقارنة النسختين.');
     if (await reconcileBeforeRun(chat, reply, emit, signal)) return reply;
     signal?.throwIfAborted();
     const config = agentCredentials();
     reply.agentEngine = config.engine;
     if (!status.engines?.includes(config.engine)) throw new Error(`جهّز ${codingEngineName(config.engine)} باستخدام npm run agent:setup وأعد تشغيل نسخة الكمبيوتر.`);
-    if (config.engine === 'codex' && config.provider === 'openrouter' && status.codexOpenRouter !== true) throw new Error('حدّث بيئة Codex لتشغيل OpenRouter باستخدام npm run agent:setup ثم أعد تشغيل خدمة سوالف المحلية.');
+    if (config.engine === 'codex' && config.provider === 'openrouter' && status.codexOpenRouter !== true) throw new Error('حدّث بيئة Codex لتشغيل OpenRouter باستخدام npm run agent:setup ثم أعد تشغيل خدمة نواة AI المحلية.');
     if (!config.key) throw new Error('أضف مفتاح محرك البرمجة في الإعدادات');
     const personal = await preparePersonalContext(chat, user.text || '');
     const prior = chat.mode !== 'work' && chat.messages.slice(-7, -1).filter(message => message.text && !message.error)
@@ -366,7 +390,7 @@ export async function respondLocal(chat, emit, signal, { research } = {}) {
       run = await api('runs', { projectId: projectId(chat), prompt: sections.join('\n\n'), attachments, direct: Boolean(direct), files: direct ? [] : chat.project?.files || [],
         ...(comparison ? { comparison } : {}),
         workspaceRevision: reply.agentBaseWorkspaceRevision, projectRevision: reply.agentBaseRevision,
-        ...config, providerSetting: undefined, keyName: undefined, modelSetting: undefined, defaultModel: undefined, budget: settings.get('codingBudget', 2), autoApprove }, signal);
+        ...config, providerSetting: undefined, keyName: undefined, modelSetting: undefined, defaultModel: undefined, execution: agentExecution(chat), budget: settings.get('codingBudget', 2), autoApprove }, signal);
     } catch (error) {
       if (!error.status) {
         try { if (await recoverSubmission(chat, reply, emit, signal)) return reply; }
@@ -399,8 +423,11 @@ export async function recoverLocalProject(chat) {
   await localStatus();
   const status = await api(`project?id=${encodeURIComponent(projectId(chat))}`);
   if (status.activeRun) return status;
-  if (status.directory) return status;
+  if (status.directory && !status.recoveryRequired) return status;
   const state = await api('recover', { projectId: projectId(chat) });
-  await saveProject(chat, { ...chat.project, files: mergeProjectFiles([], state.files), revision: (chat.project?.revision || 0) + 1, agentWorkspaceRevision: state.revision });
+  for (const message of chat.messages || []) if (message.agentRunId === status.lastRun) {
+    message.agentCompleted = true; delete message.agentBackground; delete message.agentStopping;
+  }
+  await saveProject(chat, { ...chat.project, ...(Array.isArray(state.files) ? { files: mergeProjectFiles([], state.files) } : {}), revision: (chat.project?.revision || 0) + 1, agentWorkspaceRevision: state.revision });
   return state;
 }

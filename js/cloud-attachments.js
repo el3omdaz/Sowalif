@@ -20,7 +20,7 @@ export function createAttachmentStorage({ cloud, db, config, fetchImpl = (...arg
     const { data, error } = await cloud.auth.getSession();
     if (error) throw error;
     const value = data.session;
-    if (!owner || owner !== db.profileId || value?.user?.id !== owner || !value.access_token) throw new Error('سجّل الدخول إلى حساب سوالف لمزامنة الملفات الخاصة.');
+    if (!owner || owner !== db.profileId || value?.user?.id !== owner || !value.access_token) throw new Error('سجّل الدخول إلى حساب نواة AI لمزامنة الملفات الخاصة.');
     return value;
   }
   async function request(url, options, owner, signal) {

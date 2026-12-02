@@ -1,5 +1,5 @@
 // Independent media provider: never uses or forwards chat-provider credentials.
-import { settings } from './db.js?v=50';
+import { settings } from './db.js?v=57';
 
 export const IMAGE_MODELS = [
   { id: 'auto', name: 'تلقائي — Flux Schnell / Kontext' },
@@ -47,7 +47,7 @@ export function referencePlan(kind, { count = 0, aspect = 'auto', videoReference
   const chosen = kind === 'video' ? videoModel ?? settings.get('piapiVideoModel', 'auto') : imageModel ?? settings.get('piapiImageModel', 'auto');
   const selected = chosen === 'auto' ? (kind === 'video' ? (videoReference ? 'seedance-2.5' : count > 1 ? 'veo3.1-video' : count ? 'framepack' : '2.6') : count ? 'kontext' : 'schnell') : chosen;
   const multiple = kind === 'video' && selected === 'veo3.1-video';
-  if (count > (multiple ? 3 : 1)) throw new Error(multiple ? 'Veo يقبل حتى 3 صور مرجعية؛ احذف الصور الزائدة.' : 'هذا النموذج يقبل صورة واحدة في سوالف. للمراجع المتعددة اختر PiAPI ثم Veo 3.1 العادي أو تلقائي.');
+  if (count > (multiple ? 3 : 1)) throw new Error(multiple ? 'Veo يقبل حتى 3 صور مرجعية؛ احذف الصور الزائدة.' : 'هذا النموذج يقبل صورة واحدة في نواة AI. للمراجع المتعددة اختر PiAPI ثم Veo 3.1 العادي أو تلقائي.');
   if (multiple && count > 1 && !['auto', '16:9'].includes(aspect)) throw new Error('Veo مع عدة صور مرجعية يحتاج مقاس 16:9. اختره أو اختر المقاس التلقائي.');
   return { [kind === 'video' ? 'videoModel' : 'imageModel']: selected, inline: kind === 'video' && selected === 'framepack' };
 }

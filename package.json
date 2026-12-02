@@ -5,7 +5,7 @@
   "scripts": {
     "test": "node --test tests/*.test.mjs",
     "agent": "node server/local-agent/server.mjs",
-    "agent:setup": "docker build -t sowalif-coding-agent:4 server/local-agent",
+    "agent:setup": "docker build -t sowalif-coding-agent:6 server/local-agent",
     "desktop:build": "node desktop/build-windows.mjs",
     "vendor:cloud": "node scripts/build-cloud.mjs"
   },
@@ -19,6 +19,7 @@
     "pdfjs-dist": "^4"
   },
   "dependencies": {
-    "@supabase/supabase-js": "2.119.0"
+    "@supabase/supabase-js": "2.119.0",
+    "playwright": "1.65.2"
   }
 }

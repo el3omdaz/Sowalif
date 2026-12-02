@@ -1,9 +1,9 @@
 import { createClient } from '../vendor/supabase.js?v=20';
 import { CLOUD } from './cloud-config.js?v=50';
-import * as db from './db.js?v=50';
-import { readPersonalization } from './memory.js?v=50';
+import * as db from './db.js?v=57';
+import { readPersonalization } from './memory.js?v=57';
 import { cloudChat, cloudMemory } from './cloud-payload.js?v=50';
-import { createAttachmentStorage } from './cloud-attachments.js?v=50';
+import { createAttachmentStorage } from './cloud-attachments.js?v=57';
 
 export const cloudConfirmationUrl = () => new URL('?confirm=1', CLOUD.siteUrl).href;
 
@@ -34,7 +34,7 @@ export async function cloudUser() {
 }
 const checkedUser = async () => {
   const user = await cloudUser();
-  if (!user || user.id !== db.profileId) throw new Error('سجّل الدخول إلى حساب سوالف لرفع الصور والمزامنة.');
+  if (!user || user.id !== db.profileId) throw new Error('سجّل الدخول إلى حساب نواة AI لرفع الصور والمزامنة.');
   return user;
 };
 const storage = () => cloud.storage.from(CLOUD.bucket);

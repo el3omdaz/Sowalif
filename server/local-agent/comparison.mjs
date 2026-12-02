@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { open, readdir, realpath, lstat, readFile, writeFile, rename } from 'node:fs/promises';
+import { open, readdir, realpath, lstat, readFile, writeFile, rename, mkdir, copyFile, mkdtemp, unlink } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import { resolve, join, dirname, relative, isAbsolute, sep } from 'node:path';
 import { projectPathIssue } from '../../js/project.js?v=53';
 
@@ -85,8 +86,119 @@ export async function createComparison({ projectId, sourceDirectory, targetDirec
 }
 
 export function publicComparison(value) {
-  const { sourceIdentity, targetIdentity, ...out } = value;
-  return out;
+  const { sourceIdentity, targetIdentity, backup, afterApply, ...out } = value;
+  return { ...out, backupAvailable: Boolean(backup && afterApply && value.state !== 'rolled-back'), backupScope: backup ? 'compared-files' : undefined };
+}
+
+async function checkedRoots(value, directory) {
+  const checked = await roots(value.sourceDirectory, value.targetDirectory);
+  if (checked.source.directory !== value.sourceDirectory || checked.target.directory !== value.targetDirectory || checked.source.identity !== value.sourceIdentity || checked.target.identity !== value.targetIdentity || directory !== value.targetDirectory) throw failure('تغيّر أحد المجلدين أو ربط المشروع. أعد مقارنة النسختين.', 409);
+  return checked;
+}
+
+function changedFiles(before, after) {
+  const first = new Map(before.map(file => [file.path.toLowerCase(), file]));
+  const second = new Map(after.map(file => [file.path.toLowerCase(), file]));
+  return [...new Set([...first.keys(), ...second.keys()])].sort().flatMap(key => {
+    const old = first.get(key), current = second.get(key);
+    if (old && current && old.sha256 === current.sha256 && old.path === current.path) return [];
+    return [{ path: current?.path || old.path, status: !old ? 'added' : !current ? 'deleted' : 'modified', beforePath: old?.path, afterPath: current?.path }];
+  });
+}
+
+/** Preserve compared target files locally before the engine receives write access. */
+export async function backupComparison(base, value) {
+  await verifyComparison(value, value.targetDirectory);
+  let directory = resolve(base, 'comparison-backups');
+  if (inside(value.sourceDirectory, directory) || inside(value.targetDirectory, directory)) {
+    const temporaryRoot = await realpath(tmpdir());
+    if (inside(value.sourceDirectory, temporaryRoot) || inside(value.targetDirectory, temporaryRoot)) throw failure('تعذّر اختيار مكان منفصل للنسخة الاحتياطية. اختر مجلدَي التطبيق فقط.', 409);
+    directory = await mkdtemp(join(temporaryRoot, 'sowalif-comparison-backup-'));
+  } else {
+    await mkdir(directory, { recursive: true, mode: 0o700 });
+    directory = await mkdtemp(join(directory, `${value.id}-`));
+  }
+  if (inside(value.sourceDirectory, await realpath(directory)) || inside(value.targetDirectory, await realpath(directory))) throw failure('مكان النسخة الاحتياطية غير مستقل عن النسختين.', 409);
+  const original = value.files.flatMap(file => file.target ? [file.target] : []);
+  for (const file of original) {
+    const before = await fileMetadata(value.targetDirectory, file.path);
+    if (before.sha256 !== file.sha256 || before.size !== file.size) throw failure(`تغيّر الملف قبل النسخ الاحتياطي: ${file.path}. أعد المقارنة.`, 409);
+    const destination = join(directory, ...file.path.split('/'));
+    await mkdir(dirname(destination), { recursive: true });
+    await copyFile(join(value.targetDirectory, ...file.path.split('/')), destination);
+    const stored = await fileMetadata(directory, file.path);
+    if (stored.sha256 !== file.sha256 || stored.size !== file.size) throw failure(`تعذّر تأكيد النسخة الاحتياطية للملف: ${file.path}.`, 409);
+  }
+  await verifyComparison(value, value.targetDirectory);
+  value.backup = { directory, files: original, createdAt: Date.now() };
+  delete value.afterApply;
+  value.changedFiles = [];
+}
+
+/** Record actual changes even when the engine failed after writing some files. */
+export async function finishComparisonApply(value, directory) {
+  await checkedRoots(value, directory);
+  const source = await inventory(value.sourceDirectory, 'source');
+  const expectedSource = value.files.flatMap(file => file.source ? [file.source] : []);
+  if (JSON.stringify([...source.files.values()].sort((a, b) => a.path.localeCompare(b.path))) !== JSON.stringify([...expectedSource].sort((a, b) => a.path.localeCompare(b.path)))) throw failure('تغيّرت النسخة المرجعية أثناء التنفيذ. توقّف عن الاعتماد على هذه المقارنة.', 409);
+  const target = await inventory(value.targetDirectory, 'target');
+  value.afterApply = { files: [...target.files.values()].sort((a, b) => a.path.localeCompare(b.path)), excluded: target.excluded };
+  value.changedFiles = changedFiles(value.backup?.files || [], value.afterApply.files);
+}
+
+async function restorePath(root, path, create = false) {
+  if (projectPathIssue(path)) throw failure('مسار استرجاع غير صالح.', 409);
+  const absolute = resolve(root, ...path.split('/'));
+  if (!inside(root, absolute) || absolute === root || await realpath(root) !== root) throw failure('تغيّر مجلد الاسترجاع.', 409);
+  let current = root;
+  const parts = path.split('/');
+  for (let index = 0; index < parts.length; index++) {
+    current = join(current, parts[index]);
+    try {
+      const stat = await lstat(current);
+      if (stat.isSymbolicLink() || (index < parts.length - 1 && !stat.isDirectory()) || (index === parts.length - 1 && !stat.isFile())) throw failure(`تعارض مسار أثناء الاسترجاع: ${path}.`, 409);
+    } catch (error) {
+      if (error.code !== 'ENOENT') throw error;
+      if (create && index < parts.length - 1) await mkdir(current);
+    }
+  }
+  return absolute;
+}
+
+/** Restore only this comparison's changes, refusing to overwrite later user edits. */
+export async function rollbackComparison(value, directory) {
+  if (!value.backup || !value.afterApply || value.state === 'rolled-back') throw failure('لا توجد نسخة احتياطية قابلة للاسترجاع لهذه المقارنة.', 409);
+  await checkedRoots(value, directory);
+  const backupDirectory = await realpath(value.backup.directory);
+  if (backupDirectory !== value.backup.directory || inside(value.sourceDirectory, backupDirectory) || inside(value.targetDirectory, backupDirectory) || (await lstat(backupDirectory)).isSymbolicLink()) throw failure('تغيّر مكان النسخة الاحتياطية.', 409);
+  const current = await inventory(value.targetDirectory, 'target');
+  const currentFiles = [...current.files.values()].sort((a, b) => a.path.localeCompare(b.path));
+  if (JSON.stringify(currentFiles) !== JSON.stringify(value.afterApply.files) || JSON.stringify(current.excluded) !== JSON.stringify(value.afterApply.excluded)) throw failure('تغيّرت النسخة الثانية بعد التنفيذ. أوقف الاسترجاع لحماية تعديلاتك الأحدث.', 409);
+  const originals = new Map(value.backup.files.map(file => [file.path.toLowerCase(), file]));
+  const changes = changedFiles(value.backup.files, currentFiles);
+  for (const change of changes) {
+    if (change.beforePath && change.afterPath && change.beforePath !== change.afterPath) throw failure('تغيّرت حالة أحرف أحد المسارات؛ راجع هذا التغيير يدويًا قبل الاسترجاع.', 409);
+    await restorePath(directory, change.path);
+    const original = originals.get(change.path.toLowerCase());
+    if (original) {
+      const stored = await fileMetadata(backupDirectory, original.path);
+      if (stored.sha256 !== original.sha256 || stored.size !== original.size) throw failure(`تغيّرت النسخة الاحتياطية للملف: ${original.path}.`, 409);
+    }
+  }
+  for (const change of changes) {
+    const original = originals.get(change.path.toLowerCase());
+    const destination = await restorePath(directory, change.path, Boolean(original));
+    if (!original) await unlink(destination);
+    else {
+      const temporary = join(dirname(destination), `.sowalif-restore-${randomUUID()}`);
+      await copyFile(join(backupDirectory, ...original.path.split('/')), temporary);
+      await rename(temporary, destination);
+    }
+  }
+  value.state = 'rolled-back';
+  value.error = undefined;
+  value.restoredAt = Date.now();
+  return { restored: changes.length };
 }
 
 export async function saveComparison(base, comparison) {

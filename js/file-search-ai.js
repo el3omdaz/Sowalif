@@ -1,4 +1,4 @@
-import { runModel } from './kie.js?v=51';
+import { runModel } from './kie.js?v=57';
 
 const ACTIONS = new Set(['find', 'largest', 'duplicates', 'browse']);
 const SCOPES = new Set(['name', 'content', 'both']);

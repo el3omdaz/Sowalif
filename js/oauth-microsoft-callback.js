@@ -8,4 +8,4 @@ if (/^[\w-]{43}$/.test(state || '') && returned && typeof BroadcastChannel === '
   channel.postMessage({ state, code });
   setTimeout(() => { channel.close(); window.close(); }, 250);
 }
-document.querySelector('#oauth-status').textContent = 'تقدر تسكر هالنافذة وترجع لسوالف.';
+document.querySelector('#oauth-status').textContent = 'تقدر تسكر هالنافذة وترجع لنواة AI.';

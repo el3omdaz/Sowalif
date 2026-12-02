@@ -2,8 +2,22 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 const storage = new Map();
 globalThis.localStorage = { getItem: (k) => storage.get(k) ?? null, setItem: (k, v) => storage.set(k, v) };
-const { readPersonalization, savePersonalization, saveRule, removeRule, captureMemory, preparePersonalContext, parseMemoryCommand, retrieveContext, mergePersonalization } = await import('../js/memory.js?v=50');
+const { readPersonalization, savePersonalization, saveRule, removeRule, captureMemory, preparePersonalContext, parseMemoryCommand, retrieveContext, mergePersonalization } = await import('../js/memory.js?v=57');
 test.beforeEach(() => storage.clear());
+
+test('new product names still recall legacy project conversations without rewriting their content', () => {
+  const chats = [{ id: 'legacy-project', title: 'تطوير سوالف', messages: [
+    { role: 'user', text: 'إصلاح سوالف وإضافة مقارنة المشاريع' },
+    { role: 'assistant', text: 'المجلد الأصلي يبقى مصدر الملفات.' },
+  ] }];
+  const original = JSON.stringify(chats);
+  for (const name of ['Nawa AI', 'نواة AI']) {
+    const context = retrieveContext(chats, `كمل تطوير ${name}`, 'current');
+    assert.equal(context[0]?.chatId, 'legacy-project');
+    assert.match(context[0].user, /سوالف/);
+  }
+  assert.equal(JSON.stringify(chats), original);
+});
 
 test('gold shortcut is captured once and works in another chat with fresh search enabled', async () => {
   const saved = await preparePersonalContext({ id: 'first' }, 'متى ما قلت كلمة ذهب بس روح جيبلي آخر أخباره وتأثير الدولار', async () => []);

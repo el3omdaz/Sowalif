@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import { readFileSync } from 'node:fs';
 import { cloudChat, cloudMemory } from '../js/cloud-payload.js?v=50';
-import { createAttachmentStorage } from '../js/cloud-attachments.js?v=50';
+import { createAttachmentStorage } from '../js/cloud-attachments.js?v=57';
 
 function fixture({ local = [], remote = [], versions = {}, dirty = {}, beforeUpdate } = {}) {
   const user = { id: '11111111-1111-4111-8111-111111111111' };
@@ -49,7 +49,7 @@ function fixture({ local = [], remote = [], versions = {}, dirty = {}, beforeUpd
     setTimeout: () => 1, clearTimeout() {}, setInterval() {}, document: { visibilityState: 'visible', addEventListener() {} }, window: { addEventListener() {} },
     localStorage: { setItem(key, value) { const property = { customInstructions: 'instructions', personalNotes: 'notes', memoryEnabled: 'enabled', sharedRules: 'rules' }[key.split('.').at(-1)]; if (property) memory[property] = JSON.parse(value); } },
   });
-  const source = readFileSync(new URL('../js/cloud.js?v=48', import.meta.url), 'utf8').replace(/^import .*;\r?\n/gm, '').replace(/^export /gm, '');
+  const source = readFileSync(new URL('../js/cloud.js?v=57', import.meta.url), 'utf8').replace(/^import .*;\r?\n/gm, '').replace(/^export /gm, '');
   vm.runInContext(source + '\nthis.api = { initCloud, syncCloud, resolveMemoryConflict, memoryConflict };', context);
   return { chats, rows, memory, db, settings, api: context.api, init: () => context.api.initCloud({ refresh: () => { refreshed++; } }), get refreshed() { return refreshed; } };
 }

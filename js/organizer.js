@@ -1,5 +1,5 @@
-import { connectedAccounts, CONNECTED_SCOPES } from './connected-accounts.js?v=50';
-import { connectGoogle, connectMicrosoft, microsoftRedirectUri, prepareGoogleOAuth } from './account-oauth.js?v=50';
+import { connectedAccounts, CONNECTED_SCOPES } from './connected-accounts.js?v=57';
+import { connectGoogle, connectMicrosoft, microsoftRedirectUri, prepareGoogleOAuth } from './account-oauth.js?v=57';
 import { organizerIntent } from './organizer-intent.js?v=50';
 import { requestText } from './text-dialog.js?v=50';
 
@@ -57,19 +57,19 @@ export function initOrganizer({ localAgentOrigin, settings, getAttachmentChat, a
   const visible = (item, show) => item?.classList.toggle('hidden', !show);
 
   async function local(path, data) {
-    if (!localAgentOrigin()) throw new Error('افتح نسخة سوالف للكمبيوتر على http://127.0.0.1:4781/ لإدارة ملفات الجهاز.');
+    if (!localAgentOrigin()) throw new Error('افتح نسخة نواة AI للكمبيوتر على http://127.0.0.1:4781/ لإدارة ملفات الجهاز.');
     async function request(route, options) {
       let response;
       try {
         response = await fetch(`/api/files/${route}`, { ...options, cache: 'no-store', signal: AbortSignal.timeout(route === 'scan' ? 60_000 : 15_000) });
       } catch {
-        throw new Error('تعذّر الاتصال بخدمة ملفات الكمبيوتر. شغّل سوالف من Start-Sowalif.cmd وحاول مرة ثانية.');
+        throw new Error('تعذّر الاتصال بخدمة ملفات الكمبيوتر. شغّل نواة AI من Start-Sowalif.cmd وحاول مرة ثانية.');
       }
       let result;
       try { result = await response.json(); } catch { /* An older service can return a page. */ }
       if (!response.ok || !result) {
         if (response.status === 403) csrf = '';
-        throw new Error(response.status === 404 || !result ? 'خدمة الملفات تحتاج تحديث. أعد تشغيل نسخة سوالف للكمبيوتر.' :
+        throw new Error(response.status === 404 || !result ? 'خدمة الملفات تحتاج تحديث. أعد تشغيل نسخة نواة AI للكمبيوتر.' :
           result.error || 'تعذّر تنفيذ مهمة الملفات.');
       }
       return result;
@@ -77,7 +77,7 @@ export function initOrganizer({ localAgentOrigin, settings, getAttachmentChat, a
     if (data === undefined) {
       const result = await request(path);
       if (path === 'session') {
-        if (!Number.isInteger(result.fileSearchVersion) || result.fileSearchVersion < 2) throw new Error('خدمة الكمبيوتر المفتوحة ما زالت تستخدم البحث القديم. أعد تشغيل خدمة سوالف المحلية بعد التحديث، ثم حدّث الصفحة وأعد البحث.');
+        if (!Number.isInteger(result.fileSearchVersion) || result.fileSearchVersion < 2) throw new Error('خدمة الكمبيوتر المفتوحة ما زالت تستخدم البحث القديم. أعد تشغيل خدمة نواة AI المحلية بعد التحديث، ثم حدّث الصفحة وأعد البحث.');
         csrf = result.csrf;
         if (!csrf) throw new Error('تعذّر بدء جلسة ملفات الكمبيوتر.');
       }
@@ -218,7 +218,7 @@ export function initOrganizer({ localAgentOrigin, settings, getAttachmentChat, a
       $('organizerConnectHelp').textContent = service === 'google'
         ? `فعّل Gmail API وDrive API وأضف ${location.origin} ضمن عناوين JavaScript المسموحة في Google Cloud.`
         : location.hostname === '127.0.0.1'
-          ? 'لربط Microsoft محليًا، افتح سوالف على http://localhost:4781/ واستخدم http://localhost:4781/oauth-microsoft.html في إعداد تطبيق SPA.'
+          ? 'لربط Microsoft محليًا، افتح نواة AI على http://localhost:4781/ واستخدم http://localhost:4781/oauth-microsoft.html في إعداد تطبيق SPA.'
           : `سجّل تطبيق SPA في Microsoft Entra وأضف عنوان الرجوع ${microsoftRedirectUri()}.`;
       if (service === 'google') void prepareGoogleOAuth().catch(() => {});
       showConnection();
@@ -277,7 +277,7 @@ export function initOrganizer({ localAgentOrigin, settings, getAttachmentChat, a
     transfer('move', 'نقل');
     transfer('copy', 'نسخ');
     controls.append(button('إلى المهملات', () => {
-      if (!confirm(`تنقل «${file.path}» إلى مهملات سوالف؟`)) return;
+      if (!confirm(`تنقل «${file.path}» إلى مهملات نواة AI؟`)) return;
       void action(async () => {
         const change = await local('change', { action: 'trash', path: file.path });
         controls.replaceChildren(button('استرجاع', () => void action(async () => {
@@ -477,7 +477,7 @@ export function initOrganizer({ localAgentOrigin, settings, getAttachmentChat, a
       let intent = append ? lastSearch : null;
       if (!append && kind === 'files' && aiSearch?.checked) {
         if (!input) throw new Error('اكتب وصف الملف أو الشيء الذي تريد البحث عنه.');
-        if (!localAgentOrigin()) throw new Error('افتح نسخة سوالف المحلية للبحث داخل ملفات الكمبيوتر.');
+        if (!localAgentOrigin()) throw new Error('افتح نسخة نواة AI المحلية للبحث داخل ملفات الكمبيوتر.');
         if (!roots.value) throw new Error('أضف مجلدًا أو قرصًا أولًا.');
         if (typeof planFileSearch !== 'function') throw new Error('خدمة فهم البحث غير متاحة. حدّث الصفحة أو أوقف خيار البحث بالذكاء الاصطناعي.');
         status.textContent = 'أفهم وصفك وأجهّز البحث في النطاق المحدد…';
@@ -631,7 +631,7 @@ export function initOrganizer({ localAgentOrigin, settings, getAttachmentChat, a
   };
   $('organizerUnlink').onclick = () => {
     const path = roots.value;
-    if (busy || !path || path === '*' || !confirm(`تلغي وصول سوالف إلى «${path}»؟`)) return;
+    if (busy || !path || path === '*' || !confirm(`تلغي وصول نواة AI إلى «${path}»؟`)) return;
     void action(async () => {
       await local('roots', { path, remove: true });
       clearResults();

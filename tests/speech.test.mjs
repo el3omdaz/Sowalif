@@ -5,8 +5,8 @@ import { mkdtemp, readFile, writeFile, unlink, rmdir } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import vm from 'node:vm';
-import { applyProjectProposal, readProjectFiles, mergeProjectFiles, projectFileBytes } from '../js/project.js?v=53';
-import { writeProjectDirectory } from '../js/project-folder.js?v=53';
+import { applyProjectProposal, readProjectFiles, mergeProjectFiles, projectFileBytes } from '../js/project.js?v=57';
+import { writeProjectDirectory } from '../js/project-folder.js?v=57';
 import { reasoningLevels } from '../js/reasoning.js?v=50';
 import { CODING_ENGINES, CODING_PROVIDERS, codingEngineById, codingEngineName, codingModelConfig } from '../js/agent-engines.js?v=51';
 
@@ -44,6 +44,7 @@ function app({ navigator = {}, coarsePointer = false } = {}) {
     reasoningLevels,
     Option: class { constructor(text, value) { Object.assign(this, { text, value }); } },
     agentCredentials: () => ({ engine: 'off', provider: 'openrouter', key: '', model: '' }),
+    agentExecution: () => ({ runtime: 'docker' }),
     CODING_ENGINES, CODING_PROVIDERS, codingEngineById, codingEngineName, codingModelConfig,
     localAgentOrigin: () => false,
     projectAutoApprove: () => false,
@@ -72,6 +73,35 @@ function reasoningApp() {
   a.ctx.modelById = id => models[id] || models.maximum;
   return a;
 }
+
+test('comparison wiring uses the account project ID, original target and selected request without consuming the composer draft', async () => {
+  const a = app(); const saved = new Map([['codingEngine', 'codex']]); let options, runs = 0, opened = 0;
+  a.ctx.db.settings.get = (key, fallback) => saved.get(key) ?? fallback;
+  a.ctx.db.settings.set = (key, value) => (saved.set(key, value), true);
+  a.ctx.db.saveProjectFolder = async (id, link) => { assert.equal(id, 'compare-work'); assert.equal(link, null); };
+  a.ctx.db.saveChat = async () => {};
+  a.ctx.history = { replaceState() {} };
+  a.ctx.agentCredentials = () => ({ engine: 'codex', provider: 'openai', key: 'fixture-key' });
+  a.ctx.localAgentOrigin = () => true;
+  a.ctx.localProjectId = chat => 'account-' + chat.id;
+  a.ctx.agentComparisonApi = () => assert.fail('the controller should own API requests');
+  a.ctx.initProjectComparison = config => { options = config; return { open() { opened++; }, isBusy: () => false }; };
+  a.ctx.recordRun = () => { runs++; return { agentCompleted: true }; };
+  a.run("S.mode='work'; S.chat={id:'compare-work',project:{files:[]},messages:[]}; renderProjectCount=()=>{};renderProjectFolderControls=()=>{};renderCodingSetup=()=>{};renderModelName=()=>{};run=async()=>recordRun();S.attachments=[{id:'kept',meta:{name:'keep.pdf'}}];");
+  a.node('#input').value = 'Keep my draft';
+  a.node('#openComparison').onclick();
+  assert.equal(opened, 1); assert.equal(options.bindOpen, false);
+  assert.equal(options.getProjectId(a.run('S.chat')), 'account-compare-work');
+  await options.onTargetLinked('C:/apps/target', a.run('S.chat'));
+  assert.equal(saved.get('agentDirectory.compare-work'), 'C:/apps/target');
+  const request = { id: 'selected-comparison', mode: 'apply', selectedIds: ['login-only'] };
+  const result = await options.run(request, a.run('S.chat'));
+  assert.equal(result.agentCompleted, true); assert.equal(runs, 1);
+  assert.equal(a.run('S.chat.messages.at(-1).comparison'), request);
+  assert.equal(a.run('S.chat.messages.at(-1).localExecution'), true);
+  assert.equal(a.node('#input').value, 'Keep my draft');
+  assert.equal(a.run('S.attachments[0].id'), 'kept');
+});
 
 test('thinking defaults to the highest supported level and preserves maximum intent across models', () => {
   const a = reasoningApp();
@@ -153,6 +183,19 @@ test('Codex on OpenRouter reports an old engine environment without claiming it 
   assert.match(a.node('#toast').textContent, /npm run agent:setup/);
   assert.match(a.node('#codingStatus').textContent, /OpenRouter/);
   assert.doesNotMatch(a.node('#toast').textContent, /جاهز على الكمبيوتر/);
+});
+
+test('native Codex readiness cannot hide an unavailable selected Docker runtime', async () => {
+  const a = app(); a.ctx.localAgentOrigin = () => true;
+  a.ctx.agentCredentials = () => ({ engine: 'codex', provider: 'openai', key: 'fixture-key' });
+  a.ctx.localStatus = async () => ({ local: true, ready: true, dockerReady: false, engines: ['codex'], nativeRuntime: { available: true } });
+  await a.run('connectCodingEngine();');
+  assert.match(a.node('#toast').textContent, /Docker/);
+  assert.doesNotMatch(a.node('#toast').textContent, /جاهز على الكمبيوتر/);
+  a.ctx.agentExecution = () => ({ runtime: 'windows' });
+  await a.run('connectCodingEngine();');
+  assert.match(a.node('#toast').textContent, /جاهز على الكمبيوتر/);
+  assert.match(a.node('#codingStatus').textContent, /ويندوز المحلي/);
 });
 
 test('project permission toggles immediately and restores its own state when changing projects', () => {
@@ -365,7 +408,7 @@ test('saving an imported copy cannot write to a stale browser folder while the o
   assert.equal(stored.files[0].content, 'source');
   assert.equal(stored.revision, 1);
   const proposal = a.run("projectProposalHTML({revision:1,changes:[{path:'main.js',content:'updated'}]});");
-  assert.match(proposal, /طبّق على نسخة سوالف/);
+  assert.match(proposal, /طبّق على نسخة نواة AI/);
   assert.doesNotMatch(proposal, /طبّق على ملفات الجهاز/);
 });
 

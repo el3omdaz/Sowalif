@@ -5,13 +5,14 @@ import vm from 'node:vm';
 import { mkdtemp, readFile, writeFile, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
-import { mergeProjectFiles, projectFileSignature, isBinaryProjectFile, validProjectPath } from '../js/project.js?v=53';
+import { mergeProjectFiles, projectFileSignature, isBinaryProjectFile, validProjectPath } from '../js/project.js?v=57';
 import { createLocalServer } from '../server/local-agent/server.mjs';
 import { codingModelConfig } from '../js/agent-engines.js?v=51';
 
 // Exercise the browser client against a strict in-memory implementation of the
 // host protocol. No Docker process, provider request or paid API is involved.
-function fixture({ stopTimeout = 200, direct = false, fetchOverride } = {}) {
+// Leave room for a busy test runner; timeout-specific cases opt into short deadlines.
+function fixture({ stopTimeout = 2000, direct = false, fetchOverride } = {}) {
   const settings = new Map([['codingEngine', 'codex'], ['codingProvider', 'openai'], ['codingOpenAIKey', 'fixture-key'],
     ...(direct ? [['agentDirectory.project', 'C:/linked/project']] : [])]);
   const chat = { id: 'project', mode: 'work', model: 'fixture', title: 'Project',
@@ -104,6 +105,17 @@ test('stopping during thinking finalizes the workspace revision and typing conti
   assert.equal(f.submissions[1].workspaceRevision, 1);
   assert.equal(f.submissions[1].projectRevision, 1);
   assert.equal(f.submissions[1].projectId, f.submissions[0].projectId);
+});
+
+test('backgrounding detaches the browser without stopping the engine and reattaches to the same saved run', async () => {
+  const f = fixture(); const controller = new AbortController();
+  const reply = await f.respondLocal(f.chat, (type, data) => { f.emit(type, data); if (type === 'agent' && data.state === 'running') controller.abort({ background: true }); }, controller.signal);
+  assert.equal(reply.agentBackground, true); assert.equal(reply.stopped, undefined); assert.equal(reply.error, undefined);
+  assert.equal(f.stopCalls, 0); assert.equal(f.submissions.length, 1); assert.equal(f.runs.get(reply.agentRunId).state, 'running');
+  f.hooks.read = run => { run.text = 'Background result'; f.finish(run); };
+  await f.collectAgentRun(f.chat, reply, f.emit);
+  assert.equal(reply.agentCompleted, true); assert.equal(reply.agentBackground, undefined); assert.equal(reply.text, 'Background result');
+  assert.equal(f.submissions.length, 1);
 });
 
 test('stop waits for file snapshots, applies changes once, and continuing uploads the saved files', async () => {

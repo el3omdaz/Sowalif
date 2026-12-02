@@ -1,6 +1,6 @@
 // يحفظ واجهة التطبيق ليفتح بسرعة على الآيفون — الشبكة أولاً، والنسخة المحفوظة إن انقطع الاتصال
-const CACHE = 'shell-v53';
-const SHELL = ['js/file-search-ai.js?v=51', 'js/text-dialog.js?v=50', 'js/document-tools.js?v=50', 'js/pdf-preview.js?v=50', 'js/nav-layout.js?v=50', 'js/cloud-attachments.js?v=50', './', 'index.html', 'style.css?v=50', 'js/app.js?v=53', 'js/agent-engines.js?v=51', 'js/model-recommendation.js?v=50', 'js/reasoning.js?v=50', 'js/docs-context.js?v=50', 'js/xlsx-text.js?v=50', 'js/market.js?v=50', 'js/image-plan.js?v=50', 'js/viewport.js?v=50', 'js/local-agent.js?v=53', 'js/media-references.js?v=51', 'js/prompt-studio.js?v=50', 'js/cloud.js?v=50', 'js/cloud-config.js?v=50', 'js/cloud-payload.js?v=50', 'js/media-push.js?v=50', 'js/project.js?v=53', 'js/project-github.js?v=53', 'js/project-folder.js?v=53', 'js/db.js?v=50', 'js/kie.js?v=51', 'js/chat.js?v=53', 'js/zip-text.js?v=50', 'js/organizer.js?v=50', 'js/organizer-intent.js?v=50', 'js/connected-accounts.js?v=50', 'js/account-oauth.js?v=50', 'js/oauth-microsoft-callback.js?v=50', 'js/models.js?v=51', 'js/openrouter.js?v=51', 'js/memory.js?v=50', 'js/piapi.js?v=50', 'js/media.js?v=50', 'vendor/supabase.js?v=20', 'vendor/marked.js', 'vendor/purify.js', 'icon-192.png', 'icon-180.png', 'manifest.webmanifest'];
+const CACHE = 'shell-v57';
+const SHELL = ['js/work-runner.js?v=57', 'js/workspace-tools.js?v=57', 'js/project-comparison.js?v=57', 'js/file-search-ai.js?v=57', 'js/text-dialog.js?v=50', 'js/document-tools.js?v=50', 'js/pdf-preview.js?v=50', 'js/nav-layout.js?v=50', 'js/cloud-attachments.js?v=57', './', 'index.html', 'style.css?v=57', 'js/app.js?v=57', 'js/agent-engines.js?v=51', 'js/model-recommendation.js?v=50', 'js/reasoning.js?v=50', 'js/docs-context.js?v=50', 'js/xlsx-text.js?v=50', 'js/market.js?v=57', 'js/image-plan.js?v=50', 'js/viewport.js?v=50', 'js/local-agent.js?v=57', 'js/media-references.js?v=57', 'js/prompt-studio.js?v=50', 'js/cloud.js?v=57', 'js/cloud-config.js?v=50', 'js/cloud-payload.js?v=50', 'js/media-push.js?v=57', 'js/project.js?v=57', 'js/project-github.js?v=57', 'js/project-folder.js?v=57', 'js/db.js?v=57', 'js/kie.js?v=57', 'js/chat.js?v=57', 'js/zip-text.js?v=50', 'js/organizer.js?v=57', 'js/organizer-intent.js?v=50', 'js/connected-accounts.js?v=57', 'js/account-oauth.js?v=57', 'js/oauth-microsoft-callback.js?v=57', 'js/models.js?v=57', 'js/openrouter.js?v=57', 'js/memory.js?v=57', 'js/piapi.js?v=57', 'js/media.js?v=57', 'vendor/supabase.js?v=20', 'vendor/marked.js', 'vendor/purify.js', 'icon-192.png?v=57', 'icon-180.png?v=57', 'icon-512.png?v=57', 'manifest.webmanifest?v=57'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -29,14 +29,14 @@ self.addEventListener('push', (e) => {
   if (payload?.type === 'market') {
     const marker = payload.direction === 'positive' ? '🟢' : payload.direction === 'negative' ? '🔴' : '⚪';
     e.waitUntil(self.registration.showNotification(`${marker} ${payload.asset || 'السوق'}`, {
-      body: payload.title || 'افتح سوالف لعرض التفاصيل.', icon: new URL('icon-192.png', self.registration.scope).href,
+      body: payload.title || 'افتح نواة AI لعرض التفاصيل.', icon: new URL('icon-192.png?v=57', self.registration.scope).href,
       tag: payload.tag, data: { marketId: payload.id },
     }));
     return;
   }
-  e.waitUntil(self.registration.showNotification('سوالف', {
+  e.waitUntil(self.registration.showNotification('نواة AI', {
     body: payload?.outcome === 'failed' ? 'تعذّر إكمال مهمة التوليد.' : 'اكتملت مهمة التوليد.',
-    icon: new URL('icon-192.png', self.registration.scope).href,
+    icon: new URL('icon-192.png?v=57', self.registration.scope).href,
     tag: payload?.tag,
     data: { chatId: payload?.chatId },
   }));

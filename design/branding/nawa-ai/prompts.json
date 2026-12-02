@@ -1,0 +1,43 @@
+{
+  "brand": {
+    "ar": "نواة AI",
+    "en": "Nawa AI"
+  },
+  "method": "Built-in image_gen",
+  "status": "User selected concept 3. Orange portal is installed as the app icon and brand mark.",
+  "concepts": [
+    {
+      "id": 1,
+      "direction": "THE CORE",
+      "prompt": "Use case: logo-brand. Asset type: standalone brand concept presentation for a bilingual Arabic and English AI software platform named Nawa AI (نواة AI). This is concept 1, 'THE CORE'. Primary request: design ONE polished original logo direction, not multiple alternatives in this image. The platform reasons, researches, codes, edits files and executes work; its identity must suggest an intelligent capable platform. Creative direction: An original compact symbol of a small solid nucleus held within two offset interlocking rounded arcs; asymmetrical enough to be ownable, precise negative space, suggesting an intelligent core that turns thought into action. Deep emerald and dark graphite. Flat solid shapes with no glow. Distinct from atomic science clipart. Composition: a clean wide landscape white studio-brand presentation plate, with one large emblem on the left and a carefully balanced two-line bilingual wordmark to the right. First line exact Arabic wordmark \"نواة AI\", correct Arabic letter joining and right-to-left typography; second line exact Latin text \"Nawa AI\", highly legible contemporary sans serif. Small discreet concept number \"1\" in the top left. Show a small matching icon-only version on a dark rounded app tile at lower right, leaving plenty of whitespace. Keep the emblem shape identical in both instances. Crisp vector-like edges, professional identity design, scalable at tiny sizes, balanced optical weight, considered typography. No tagline or extra words; no device mockups; no chat bubbles, cartoon robots, human heads, circuit-board clipart, star/sparkle clichés, gradients that obscure silhouette, photorealistic embossing, stock-logo watermarks, or imitation of OpenAI/Claude/Gemini logos. White opaque background."
+    },
+    {
+      "id": 2,
+      "direction": "THE N",
+      "prompt": "Use case: logo-brand. Asset type: standalone brand concept presentation for a bilingual Arabic and English AI software platform named Nawa AI (نواة AI). This is concept 2, 'THE N'. Primary request: design ONE polished original logo direction, not multiple alternatives in this image. The platform reasons, researches, codes, edits files and executes work; its identity must suggest an intelligent capable platform. Creative direction: An original bold geometric N monogram built from a single folded ribbon with confident diagonal flow and a small precise cut revealing a bright inner core. Electric cobalt and near black. An exceptionally legible strong app icon silhouette. Flat shapes with a very subtle two-tone treatment, no 3D rendering. Composition: a clean wide landscape white studio-brand presentation plate, with one large emblem on the left and a carefully balanced two-line bilingual wordmark to the right. First line exact Arabic wordmark \"نواة AI\", correct Arabic letter joining and right-to-left typography; second line exact Latin text \"Nawa AI\", highly legible contemporary sans serif. Small discreet concept number \"2\" in the top left. Show a small matching icon-only version on a dark rounded app tile at lower right, leaving plenty of whitespace. Keep the emblem shape identical in both instances. Crisp vector-like edges, professional identity design, scalable at tiny sizes, balanced optical weight, considered typography. No tagline or extra words; no device mockups; no chat bubbles, cartoon robots, human heads, circuit-board clipart, star/sparkle clichés, gradients that obscure silhouette, photorealistic embossing, stock-logo watermarks, or imitation of OpenAI/Claude/Gemini logos. White opaque background."
+    },
+    {
+      "id": 3,
+      "direction": "THE PORTAL",
+      "prompt": "Use case: logo-brand. Asset type: standalone brand concept presentation for a bilingual Arabic and English AI software platform named Nawa AI (نواة AI). This is concept 3, 'THE PORTAL'. Primary request: design ONE polished original logo direction, not multiple alternatives in this image. The platform reasons, researches, codes, edits files and executes work; its identity must suggest an intelligent capable platform. Creative direction: An original compact rounded-square portal of three nested offset geometric contours converging on one small central point, implying depth of reasoning and moving from idea to execution. Warm orange vermilion with deep plum, crisp flat design. Architectural precision, elegant restrained geometry. No chat bubble. Composition: a clean wide landscape white studio-brand presentation plate, with one large emblem on the left and a carefully balanced two-line bilingual wordmark to the right. First line exact Arabic wordmark \"نواة AI\", correct Arabic letter joining and right-to-left typography; second line exact Latin text \"Nawa AI\", highly legible contemporary sans serif. Small discreet concept number \"3\" in the top left. Show a small matching icon-only version on a dark rounded app tile at lower right, leaving plenty of whitespace. Keep the emblem shape identical in both instances. Crisp vector-like edges, professional identity design, scalable at tiny sizes, balanced optical weight, considered typography. No tagline or extra words; no device mockups; no chat bubbles, cartoon robots, human heads, circuit-board clipart, star/sparkle clichés, gradients that obscure silhouette, photorealistic embossing, stock-logo watermarks, or imitation of OpenAI/Claude/Gemini logos. White opaque background."
+    },
+    {
+      "id": 4,
+      "direction": "THE NETWORK",
+      "prompt": "Use case: logo-brand. Asset type: standalone brand concept presentation for a bilingual Arabic and English AI software platform named Nawa AI (نواة AI). This is concept 4, 'THE NETWORK'. Primary request: design ONE polished original logo direction, not multiple alternatives in this image. The platform reasons, researches, codes, edits files and executes work; its identity must suggest an intelligent capable platform. Creative direction: An original minimal intelligent network mark: four generous rounded diamond or lozenge modules interlock around a small open central square, each module simple and coherent, suggesting coordinated tools and intelligence. Rich violet with a restrained teal accent. Modern flat solid emblem, bold enough for favicon. No generic neural brain drawing. Composition: a clean wide landscape white studio-brand presentation plate, with one large emblem on the left and a carefully balanced two-line bilingual wordmark to the right. First line exact Arabic wordmark \"نواة AI\", correct Arabic letter joining and right-to-left typography; second line exact Latin text \"Nawa AI\", highly legible contemporary sans serif. Small discreet concept number \"4\" in the top left. Show a small matching icon-only version on a dark rounded app tile at lower right, leaving plenty of whitespace. Keep the emblem shape identical in both instances. Crisp vector-like edges, professional identity design, scalable at tiny sizes, balanced optical weight, considered typography. No tagline or extra words; no device mockups; no chat bubbles, cartoon robots, human heads, circuit-board clipart, star/sparkle clichés, gradients that obscure silhouette, photorealistic embossing, stock-logo watermarks, or imitation of OpenAI/Claude/Gemini logos. White opaque background."
+    }
+  ],
+  "selectedConcept": 3,
+  "assets": {
+    "master": "nawa-ai-icon-master.png",
+    "appIcons": [
+      "../../../icon-180.png",
+      "../../../icon-192.png",
+      "../../../icon-512.png"
+    ]
+  },
+  "selectedIconGeneration": {
+    "method": "Built-in image_gen edit of concept-03-portal.png",
+    "instruction": "Preserve the approved orange nested-portal geometry, plum core and white dot; remove wordmarks, concept number and presentation layout; center emblem on a white square with mask-safe padding. Export PNG icons at 180, 192 and 512 pixels."
+  }
+}

@@ -75,6 +75,11 @@ input:focus, select:focus, textarea:focus { border-color: var(--accent); }
 .workspace-tabs button[aria-pressed="true"] { border-color: var(--line); font-weight: 700; }
 .project-bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 5px 14px; border-bottom: 1px solid var(--line); font-size: 13px; color: var(--muted); }
 .project-card { width: min(760px, 100%); }
+.work-task-list, .workspace-changes { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
+.work-task { padding-block: 10px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.work-task p { margin-block: 6px; }
+.work-task button { margin: 6px 0 0 6px; }
+.workspace-changes pre { max-height: 240px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
 .comparison-card { width: min(840px, 100%); min-width: 0; }
 .comparison-folders { display: grid; gap: 8px; margin-block: 16px; }
 .comparison-folders input { width: 100%; min-width: 0; }
@@ -317,6 +322,7 @@ button:focus-visible, label:focus-within { outline: 2px solid var(--text); outli
 .msg .meta { margin-top: 10px; opacity: .75; gap: 6px; flex-wrap: wrap; }
 .msg .err-box { background: var(--code); color: var(--text); border-color: var(--line); line-height: 1.8; }
 .welcome-mark { font-size: 45px; line-height: 1; color: var(--text); margin-bottom: 24px; }
+.welcome-mark img { display: block; width: 80px; height: 80px; margin-inline: auto; border-radius: 20px; }
 .empty { margin-top: clamp(28px, 12vh, 130px); }
 .empty h2 { font-size: clamp(26px, 4vw, 34px); font-weight: 600; letter-spacing: -.6px; margin-bottom: 10px; }
 .empty p { font-size: 13px; }

@@ -83,7 +83,7 @@ export async function runOpenCode(config, { send, approve, signal, launch = spaw
     cwd: '/workspace', env: childEnv(config.key, password, model), stdio: ['ignore', 'ignore', 'ignore'],
   });
   const exited = new Promise((_, reject) => {
-    child.once('error', (error) => reject(new Error(error.code === 'ENOENT' ? 'OpenCode غير مثبت في بيئة سوالف. أعد بناء محرك الكمبيوتر.' : 'تعذّر تشغيل OpenCode.')));
+    child.once('error', (error) => reject(new Error(error.code === 'ENOENT' ? 'OpenCode غير مثبت في بيئة نواة AI. أعد بناء محرك الكمبيوتر.' : 'تعذّر تشغيل OpenCode.')));
     child.once('close', () => reject(new Error('توقّف خادم OpenCode أثناء التنفيذ.')));
   });
   exited.catch(() => {});
@@ -113,7 +113,7 @@ export async function runOpenCode(config, { send, approve, signal, launch = spaw
 
     let sessionId = config.sessionId;
     if (sessionId && !SESSION_ID.test(sessionId)) throw new Error('معرّف جلسة OpenCode غير صالح.');
-    if (!sessionId) sessionId = (await json('/session', { body: { title: 'Sowalif' } }))?.id;
+    if (!sessionId) sessionId = (await json('/session', { body: { title: 'Nawa AI' } }))?.id;
     if (!SESSION_ID.test(sessionId || '')) throw new Error('ما قدر OpenCode يفتح جلسة للمشروع.');
     send('session', { id: sessionId, model: model.modelID });
 

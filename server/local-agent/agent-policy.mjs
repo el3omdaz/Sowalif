@@ -30,7 +30,15 @@ export function taskApproval(approve, autoApprove = false) {
 }
 
 // These are project tools. Commands keep the app's existing approval flow.
-export async function claudeToolPermission(tool, args, approve, workspace = '/workspace', readOnlyRoots = [], readOnlyWorkspace = false) {
+export async function claudeToolPermission(tool, args, approve, workspace = '/workspace', readOnlyRoots = [], readOnlyWorkspace = false, browserEnabled = false, enabledAgents = []) {
+  if (tool === 'Agent') {
+    const name = args?.subagent_type;
+    return ['reviewer', 'test-reviewer'].includes(name) && Array.isArray(enabledAgents) && enabledAgents.includes(name)
+      ? { behavior: 'allow', updatedInput: args } : { behavior: 'deny', message: 'Only the configured read-only reviewers are enabled.' };
+  }
+  if (/^mcp__sowalif_browser__browser_(?:open|snapshot|click|fill|screenshot|logs)$/.test(tool)) {
+    return browserEnabled && !readOnlyWorkspace ? { behavior: 'allow', updatedInput: args } : { behavior: 'deny', message: 'Browser testing is not enabled in this task.' };
+  }
   if (fileTools.has(tool)) {
     const search = tool === 'Glob' || tool === 'Grep';
     const path = search ? args.path ?? workspace : args.file_path;
@@ -51,7 +59,7 @@ export async function claudeToolPermission(tool, args, approve, workspace = '/wo
     }
     return { behavior: 'allow', updatedInput: args };
   }
-  if (tool !== 'Bash') return { behavior: 'deny', message: 'This tool is not enabled in Sowalif.' };
+  if (tool !== 'Bash') return { behavior: 'deny', message: 'This tool is not enabled in Nawa AI.' };
   const allowed = await approve(tool, { command: String(args.command || '').slice(0, 12000), description: String(args.description || '') });
   return allowed ? { behavior: 'allow', updatedInput: args } : { behavior: 'deny', message: 'The user declined this command.' };
 }

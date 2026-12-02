@@ -1,28 +1,30 @@
 // واجهة «المحادثة الذكية» — كل شيء يشتغل في المتصفح، والمحادثات محفوظة على هذا الجهاز
-import * as db from './db.js?v=50';
+import * as db from './db.js?v=57';
 import { fitViewport } from './viewport.js?v=50';
-import { MODELS, DEFAULT_MODEL, modelById, OR_DEFAULT_MODEL, OR_AUDIO_MODEL, modelsFor, providerOf } from './models.js?v=51';
-import { checkOpenRouterKey, refreshOpenRouterModels } from './openrouter.js?v=51';
-import { respond, resumeMedia, transcribe, makeAttachment, researchWeb } from './chat.js?v=53';
-import { mediaIntent, IMAGE_MODELS, VIDEO_MODELS } from './piapi.js?v=50';
-import { mediaProvider } from './media.js?v=50';
-import { credits, CREDIT_USD, diagnoseModels, runModel } from './kie.js?v=51';
-import { readPersonalization, savePersonalization, saveRule, removeRule, clearSavedMemory } from './memory.js?v=50';
-import { prepareMediaPush, enableCompletionNotifications, disableMediaPush } from './media-push.js?v=50';
-import { applyProjectProposal, mergeProjectFiles, projectPreview, compressProjectZip, readProjectFiles, projectFileBytes, projectFileSignature, isBinaryProjectFile } from './project.js?v=53';
-import { prepareProjectPush, pushProject } from './project-github.js?v=53';
-import { readProjectDirectory, writeProjectDirectory } from './project-folder.js?v=53';
-import { localStatus, localAgentOrigin, projectAutoApprove, setProjectAutoApprove, agentCredentials, respondLocal, collectAgentRun, answerAgent, recoverLocalProject, agentArtifactUrl, linkAgentDirectory, agentGit, localProjectId, agentComparisonApi } from './local-agent.js?v=53';
-import { cloud, cloudConfirmationUrl, initCloud, cloudUser, syncCloud, hydrateCloudChat, memoryConflict, resolveMemoryConflict } from './cloud.js?v=50';
+import { MODELS, DEFAULT_MODEL, modelById, OR_DEFAULT_MODEL, OR_AUDIO_MODEL, modelsFor, providerOf } from './models.js?v=57';
+import { checkOpenRouterKey, refreshOpenRouterModels } from './openrouter.js?v=57';
+import { respond, resumeMedia, transcribe, makeAttachment, researchWeb } from './chat.js?v=57';
+import { mediaIntent, IMAGE_MODELS, VIDEO_MODELS } from './piapi.js?v=57';
+import { mediaProvider } from './media.js?v=57';
+import { credits, CREDIT_USD, diagnoseModels, runModel } from './kie.js?v=57';
+import { readPersonalization, savePersonalization, saveRule, removeRule, clearSavedMemory } from './memory.js?v=57';
+import { prepareMediaPush, enableCompletionNotifications, disableMediaPush } from './media-push.js?v=57';
+import { applyProjectProposal, mergeProjectFiles, projectPreview, compressProjectZip, readProjectFiles, projectFileBytes, projectFileSignature, isBinaryProjectFile } from './project.js?v=57';
+import { prepareProjectPush, pushProject } from './project-github.js?v=57';
+import { readProjectDirectory, writeProjectDirectory } from './project-folder.js?v=57';
+import { localStatus, localAgentOrigin, projectAutoApprove, setProjectAutoApprove, agentCredentials, respondLocal, collectAgentRun, answerAgent, recoverLocalProject, agentArtifactUrl, linkAgentDirectory, agentGit, localProjectId, agentComparisonApi, agentExecution, saveAgentExecution, agentWorkApi, answerStopTask } from './local-agent.js?v=57';
+import { cloud, cloudConfirmationUrl, initCloud, cloudUser, syncCloud, hydrateCloudChat, memoryConflict, resolveMemoryConflict } from './cloud.js?v=57';
 import { planImage } from './image-plan.js?v=50';
-import { initOrganizer } from './organizer.js?v=50';
+import { initOrganizer } from './organizer.js?v=57';
 import { recommendModel } from './model-recommendation.js?v=50';
 import { reasoningLevels } from './reasoning.js?v=50';
-import { initMarket } from './market.js?v=50';
+import { initMarket } from './market.js?v=57';
 import { CODING_ENGINES, CODING_PROVIDERS, codingEngineById, codingEngineName, codingModelConfig } from './agent-engines.js?v=51';
 import { requestText } from './text-dialog.js?v=50';
-import { planFileSearch as planLocalFileSearch } from './file-search-ai.js?v=51';
-import { initProjectComparison } from './project-comparison.js?v=54';
+import { planFileSearch as planLocalFileSearch } from './file-search-ai.js?v=57';
+import { initProjectComparison } from './project-comparison.js?v=57';
+import { initWorkRunner } from './work-runner.js?v=57';
+import { initWorkspaceTools } from './workspace-tools.js?v=57';
 
 const $ = (s) => document.querySelector(s);
 // Optional controls may be absent when the HTML and JS come from different cached versions.
@@ -30,7 +32,7 @@ const $ = (s) => document.querySelector(s);
 function setChecked(selector, value) {
   const input = $(selector);
   if (!input) {
-    console.warn(`[Sowalif] Checkbox ${selector} missing; reload the updated interface.`);
+    console.warn(`[Nawa AI] Checkbox ${selector} missing; reload the updated interface.`);
     return false;
   }
   input.checked = Boolean(value);
@@ -44,9 +46,9 @@ async function notifyCompletion(chat, reply) {
       globalThis.Notification?.permission !== 'granted' || !reply || reply.error || reply.stopped || reply.mediaTask?.push) return;
   try {
     const registration = await navigator.serviceWorker.getRegistration();
-    await registration?.showNotification('سوالف', {
+    await registration?.showNotification('نواة AI', {
       body: reply.mediaTask ? 'اكتملت مهمة التوليد.' : 'رد المحادثة جاهز.',
-      icon: new URL('icon-192.png', registration.scope).href,
+      icon: new URL('icon-192.png?v=57', registration.scope).href,
       tag: `${chat.id}-${reply.at}`,
       data: { chatId: chat.id },
     });
@@ -299,7 +301,7 @@ $('#imageExtract').onclick = () => selectImageTool(true);
 $('#workspaceTabs').onclick = async (e) => {
   const mode = e.target.closest('[data-mode]')?.dataset.mode;
   if (!mode || mode === S.mode) return;
-  if (projectSaving || S.controller || rec || voiceJob || micStarting) return toast('انتظر انتهاء الطلب قبل تغيير القسم');
+  if (projectSaving || S.controller || comparisonUI?.isBusy() || rec || voiceJob || micStarting) return toast('انتظر انتهاء الطلب قبل تغيير القسم');
   if (input.value.trim() || S.attachments.length || $('#mediaReference').value || $('#videoReference').value) {
     return toast('أرسل المسودة أو امسحها قبل تغيير القسم');
   }
@@ -309,7 +311,7 @@ $('#workspaceTabs').onclick = async (e) => {
 };
 
 function newChat(mode = S.mode) {
-  if (S.controller || projectSaving || comparisonUI?.isBusy()) return;
+  if (S.controller || projectSaving || comparisonUI?.isBusy() || workspaceUI?.isBusy()) return;
   if (rec || voiceJob || micStarting) return toast('أوقف التسجيل أو ألغِه قبل فتح محادثة جديدة');
   switchAttachmentDraft(db.newChat(S.defaultModel));
   S.chat.mode = mode;
@@ -331,7 +333,7 @@ $('#newChat').onclick = newWorkspace;
 $('#newChatTop').onclick = newWorkspace;
 
 async function openChat(id) {
-  if (S.controller || projectSaving || comparisonUI?.isBusy()) return toast('انتظر يخلص الطلب');
+  if (S.controller || projectSaving || comparisonUI?.isBusy() || workspaceUI?.isBusy()) return toast('انتظر يخلص الطلب');
   if (rec || voiceJob || micStarting) return toast('أوقف التسجيل أو ألغِه قبل تغيير المحادثة');
   const chat = await db.getChat(id);
   if (!chat) return toast('المحادثة غير موجودة');
@@ -477,7 +479,7 @@ async function downloadAttachment(file, button) {
     let blob, name = file.originalName || file.name || 'attachment';
     if (file.localFile && !file.localText) blob = await db.getBlob(file.localFile);
     if (!(blob instanceof Blob) && file.originalStoragePath) {
-      const { resolveAttachmentOriginal } = await import('./cloud.js?v=50');
+      const { resolveAttachmentOriginal } = await import('./cloud.js?v=57');
       blob = await resolveAttachmentOriginal(file, { onProgress: text => toast(text) });
     }
     if (!(blob instanceof Blob) && file.kind === 'image' && file.blob) blob = await db.getBlob(file.blob);
@@ -608,7 +610,7 @@ $('#messages').addEventListener('click', async (e) => {
     try {
       const files = applyProjectProposal(S.chat.project, m.projectProposal);
       const linked = await saveProjectFiles(files, { writePaths: m.projectProposal.changes.map(change => change.path) });
-      toast(linked ? 'تم تعديل الملفات في مجلد جهازك.' : 'تم تطبيق التغييرات على نسخة سوالف.');
+      toast(linked ? 'تم تعديل الملفات في مجلد جهازك.' : 'تم تطبيق التغييرات على نسخة نواة AI.');
     } catch (error) {
       toast(error.message);
     }
@@ -1023,7 +1025,7 @@ function clearFileDrag() {
   $('#projectDropZone').classList.remove('drag-over');
 }
 function fileDropBlocked(includeComparison = true) {
-  return S.controller || projectSaving || projectImporting || rec || voiceJob || micStarting || cloudAuthBusy || (includeComparison && comparisonUI?.isBusy()) || S.attachments.some(item => item.loading);
+  return S.controller || projectSaving || projectImporting || rec || voiceJob || micStarting || cloudAuthBusy || (includeComparison && (comparisonUI?.isBusy() || workspaceUI?.isBusy())) || S.attachments.some(item => item.loading);
 }
 function showFileDrag() {
   const project = !$('#projectSheet').classList.contains('hidden');
@@ -1132,7 +1134,7 @@ async function run(opts) {
     const reply = local ? await respondLocal(chat, emit, ctrl.signal, { research }) : await respond(chat, { model: S.model, search: S.search,
       reasoningLevel: $('#deepBtn').value || 'normal', modelRecommendation, aspect: $('#aspect').value, ...opts }, emit, ctrl.signal);
     if (local && S.mode === 'work') renderProjectCount();
-    void notifyCompletion(chat, reply);
+    if (!reply.agentBackground) void notifyCompletion(chat, reply);
     return reply;
   } finally {
     if (frame) cancelAnimationFrame(frame);
@@ -1142,7 +1144,8 @@ async function run(opts) {
 }
 
 async function send() {
-  if (S.controller || projectSaving || comparisonUI?.isBusy()) return;
+  if (S.controller || projectSaving || comparisonUI?.isBusy() || workspaceUI?.isBusy()) return;
+  if (hasBackgroundTask(S.chat)) return toast('المهمة مستمرة في الخلفية. تابع نتيجتها من أدوات الشغل قبل إرسال طلب جديد لهذا المشروع.');
   if (diagnosisController) return toast('انتظر انتهاء فحص الاتصال أو ألغِ الفحص');
   if (rec || voiceJob || mic.classList.contains('busy')) return toast('أوقف الإملاء وانتظر اكتمال النص أولاً');
   let text = input.value.trim();
@@ -1194,17 +1197,17 @@ async function send() {
 }
 
 async function retry(retryDocuments = false) {
-  if (S.controller || projectSaving || comparisonUI?.isBusy()) return;
+  if (S.controller || projectSaving || comparisonUI?.isBusy() || workspaceUI?.isBusy()) return;
   while (S.chat.messages.at(-1)?.role === 'assistant') S.chat.messages.pop();
   if (!S.chat.messages.length) return;
   await run({ imageMode: false, retryDocuments });
 }
 
 // ---------- محركات البرمجة المحلية ----------
-const cloudIdle = () => !S.controller && !projectSaving && !comparisonUI?.isBusy() && !rec && !voiceJob && !micStarting && !input.value.trim() && !S.attachments.length && !document.activeElement?.matches('#settingsSheet input, #settingsSheet textarea, #projectSheet input, #projectSheet textarea') && $('#projectSheet').classList.contains('hidden');
+const cloudIdle = () => !S.controller && !projectSaving && !comparisonUI?.isBusy() && !workspaceUI?.isBusy() && !rec && !voiceJob && !micStarting && !input.value.trim() && !S.attachments.length && !document.activeElement?.matches('#settingsSheet input, #settingsSheet textarea, #projectSheet input, #projectSheet textarea') && $('#projectSheet').classList.contains('hidden');
 // Login controls and a ready composer draft are safe. Background refresh still
 // uses cloudIdle so typing can never be replaced by a remote update.
-const cloudCanChangeAccount = () => !S.controller && !projectSaving && !comparisonUI?.isBusy() && !rec && !voiceJob && !micStarting &&
+const cloudCanChangeAccount = () => !S.controller && !projectSaving && !comparisonUI?.isBusy() && !workspaceUI?.isBusy() && !rec && !voiceJob && !micStarting &&
   !S.attachments.some(item => item.loading) &&
   ($('#projectSheet').classList.contains('hidden') || (projectDraftClean() && $('#projectInstructions').value === (S.chat?.project?.instructions || '')));
 let cloudAuthBusy = false;
@@ -1280,7 +1283,7 @@ async function refreshCloudView() {
 }
 async function renderCloudAccount(user) {
   user ??= await cloudUser();
-  $('#cloudAccount').textContent = user ? `☁ ${user.email || 'حساب سوالف'}` : db.profileId ? 'الحساب يحتاج تسجيل الدخول مجدداً' : 'بياناتك محفوظة على هذا الجهاز';
+  $('#cloudAccount').textContent = user ? `☁ ${user.email || 'حساب نواة AI'}` : db.profileId ? 'الحساب يحتاج تسجيل الدخول مجدداً' : 'بياناتك محفوظة على هذا الجهاز';
   $('#cloudLogin').classList.toggle('hidden', !!user);
   $('#cloudActions').classList.toggle('hidden', !user);
   $('#cloudOpenProfile').classList.toggle('hidden', !user || user.id === db.profileId);
@@ -1327,7 +1330,7 @@ async function authenticateCloud(signup) {
   if (!email || password.length < 8) return toast('أدخل بريدك وكلمة مرور من 8 أحرف أو أكثر');
   cloudAuthBusy = true;
   for (const id of cloudAuthButtons) $(`#${id}`).disabled = true;
-  $('#cloudStatus').textContent = signup ? 'ينشئ حساب سوالف…' : 'يسجّل الدخول…';
+  $('#cloudStatus').textContent = signup ? 'ينشئ حساب نواة AI…' : 'يسجّل الدخول…';
   try {
     const { data, error } = await (signup
       ? cloud.auth.signUp({ email, password, options: { emailRedirectTo: cloudConfirmationUrl() } })
@@ -1356,7 +1359,7 @@ $('#cloudResend').onclick = async () => {
   try {
     const { error } = await cloud.auth.resend({ type: 'signup', email, options: { emailRedirectTo: cloudConfirmationUrl() } });
     if (error) throw error;
-    status.textContent = 'إذا كان البريد بانتظار التفعيل، افتح أحدث رسالة من سوالف وتفقّد البريد غير المرغوب فيه.';
+    status.textContent = 'إذا كان البريد بانتظار التفعيل، افتح أحدث رسالة من نواة AI وتفقّد البريد غير المرغوب فيه.';
   } catch (error) {
     status.textContent = Number(error.status) === 429 ? 'انتظر قليلًا قبل طلب رابط آخر.' : 'تعذّر إرسال الرابط: ' + error.message;
   } finally {
@@ -1389,7 +1392,7 @@ $('#cloudSignOut').onclick = async () => {
 $('#cloudSync').onclick = () => syncCloud();
 $('#cloudImport').onclick = async (event) => {
   if (!cloudIdle()) return toast('أكمل الطلب أو المسودة أولاً');
-  if (!confirm('تبي تنقل محادثات وصور وتعليمات هذا الجهاز إلى حساب سوالف؟ مفاتيح المزوّدين ما تُرفع.')) return;
+  if (!confirm('تبي تنقل محادثات وصور وتعليمات هذا الجهاز إلى حساب نواة AI؟ مفاتيح المزوّدين ما تُرفع.')) return;
   event.target.disabled = true;
   try { const count = await db.importDeviceData(); await syncCloud(); await refreshCloudView(); toast(`تم استيراد ${count} محادثة للحساب`); }
   catch (error) { toast(error.message, 6000); }
@@ -1426,11 +1429,13 @@ async function refreshCodingStatus() {
     const config = agentCredentials();
     const engine = config.engine;
     const available = status.engines || [];
+    const native = agentExecution(S.chat).runtime === 'windows';
+    const runtimeReady = native ? engine === 'codex' && status.nativeRuntime?.available : (status.dockerReady ?? status.ready);
     $('#codingStatus').textContent = !status.local ? 'افتح نسخة الكمبيوتر لتشغيل المحركات.'
-      : status.ready && (engine === 'off' || available.includes(engine)) ? `المحركات الجاهزة · ${available.map(codingEngineName).join('، ')}`
-        : 'جهّز المحرك بأمر npm run agent:setup على الكمبيوتر، ثم أعد تشغيل نسخة سوالف.';
-    if (status.local && config.engine === 'codex' && config.provider === 'openrouter' && status.codexOpenRouter !== true) $('#codingStatus').textContent = 'حدّث بيئة Codex باستخدام npm run agent:setup وأعد تشغيل خدمة سوالف لتفعيل OpenRouter.';
-    else if (status.ready && status.documentTools === false) $('#codingStatus').textContent += ' · حدّث بيئة المحرك لتفعيل أدوات PDF وOCR والأرشيفات.';
+      : runtimeReady && (engine === 'off' || available.includes(engine)) ? `${native ? 'ويندوز المحلي' : 'Docker'} جاهز · ${native ? 'Codex' : available.map(codingEngineName).join('، ')}`
+        : native ? 'تشغيل ويندوز يحتاج Codex مثبتًا على الجهاز. اختر المحرك من أدوات الشغل.' : 'جهّز Docker بأمر npm run agent:setup، أو اختر ويندوز المحلي من أدوات الشغل.';
+    if (status.local && config.engine === 'codex' && config.provider === 'openrouter' && status.codexOpenRouter !== true) $('#codingStatus').textContent = 'حدّث بيئة Codex باستخدام npm run agent:setup وأعد تشغيل خدمة نواة AI لتفعيل OpenRouter.';
+    else if (runtimeReady && status.documentTools === false) $('#codingStatus').textContent += native ? ' · قراءة الملفات والبناء تستخدم أدوات ويندوز المثبتة.' : ' · حدّث بيئة المحرك لتفعيل أدوات PDF وOCR والأرشيفات.';
   } catch { $('#codingStatus').textContent = 'تعذّر الاتصال بخدمة الكمبيوتر. شغّل Start-Sowalif.cmd.'; }
 }
 // «ربط المحرك» يختبر الخدمة فعلاً على الكمبيوتر، ولا يعيد فتح الإعدادات بلا سبب.
@@ -1440,7 +1445,7 @@ async function connectCodingEngine() {
   if (engine === 'off') return toast('اختر محرك برمجة أولاً من قسم الشغل.', 5500);
   if (!localAgentOrigin()) {
     window.open('http://127.0.0.1:4781/', '_blank', 'noopener,noreferrer');
-    return toast('Claude Code يحتاج نسخة سوالف المحلية. شغّل Start-Sowalif.cmd أو Sowalif.exe أولاً. إذا تستخدم EXE افتح المنفذ 4782.', 8500);
+    return toast('Claude Code يحتاج نسخة نواة AI المحلية. شغّل Start-Sowalif.cmd أو Sowalif.exe أولاً. إذا تستخدم EXE افتح المنفذ 4782.', 8500);
   }
   if (!agentCredentials().key) {
     openSettings('agent');
@@ -1451,18 +1456,19 @@ async function connectCodingEngine() {
   button.textContent = 'جاري فحص الاتصال…';
   try {
     const status = await localStatus();
-    if (!status.ready) {
-      toast('خدمة سوالف تعمل، لكن بيئة Docker غير جاهزة. شغّل npm run agent:setup.', 8000);
+    const native = agentExecution(S.chat).runtime === 'windows';
+    if (!status.ready || !(native ? engine === 'codex' && status.nativeRuntime?.available : (status.dockerReady ?? status.ready))) {
+      toast(native ? 'محرك Codex على ويندوز غير جاهز. ثبّته أو اختر Docker من أدوات الشغل.' : 'بيئة Docker غير جاهزة. شغّل npm run agent:setup، أو اختر ويندوز المحلي من أدوات الشغل.', 8000);
     } else if (!(status.engines || []).includes(engine)) {
-      toast(`محرك ${codingEngineName(engine)} غير مجهز. شغّل npm run agent:setup ثم أعد تشغيل سوالف.`, 8000);
+      toast(`محرك ${codingEngineName(engine)} غير مجهز. شغّل npm run agent:setup ثم أعد تشغيل نواة AI.`, 8000);
     } else if (engine === 'codex' && agentCredentials().provider === 'openrouter' && status.codexOpenRouter !== true) {
-      toast('حدّث بيئة Codex باستخدام npm run agent:setup ثم أعد تشغيل خدمة سوالف لتفعيل OpenRouter.', 8000);
+      toast('حدّث بيئة Codex باستخدام npm run agent:setup ثم أعد تشغيل خدمة نواة AI لتفعيل OpenRouter.', 8000);
     } else {
       toast(`✓ ${codingEngineName(engine)} جاهز على الكمبيوتر. اكتب طلبك في قسم الشغل.`, 6500);
     }
     await refreshCodingStatus();
   } catch {
-    toast('تعذّر الوصول إلى خدمة سوالف المحلية. شغّل Start-Sowalif.cmd أو افتح Sowalif.exe.', 8000);
+    toast('تعذّر الوصول إلى خدمة نواة AI المحلية. شغّل Start-Sowalif.cmd أو افتح Sowalif.exe.', 8000);
   } finally {
     button.disabled = false;
     button.textContent = 'فحص اتصال المحرك';
@@ -1474,7 +1480,7 @@ $('#codingEngine').onchange = (e) => {
   $('#codingKey').value = '';
   renderCodingSetup(); renderModelName();
   if (e.target.value === 'off') return;
-  if (!localAgentOrigin()) return toast('للتشغيل افتح سوالف المحلية على الكمبيوتر؛ مفتاح OpenRouter وحده لا يشغّل Claude Code.', 7500);
+  if (!localAgentOrigin()) return toast('للتشغيل افتح نواة AI المحلية على الكمبيوتر؛ مفتاح OpenRouter وحده لا يشغّل Claude Code.', 7500);
   if (!agentCredentials().key) openSettings('agent');
   else void connectCodingEngine();
 };
@@ -1510,8 +1516,10 @@ $('#agentAutoApprove').addEventListener('change', (event) => {
   }
 });
 function paintAgentActivity(run) {
+  S.activeAgentRun = run;
   $('#agentActivity').classList.remove('hidden');
-  $('#agentRunState').textContent = `${codingEngineName(run.engine)} · ${{ running: 'جاري التنفيذ', completed: 'اكتمل', stopped: 'متوقف', failed: 'تعذّر الإكمال' }[run.state]}`;
+  $('#agentRunState').textContent = `${codingEngineName(run.engine)} · ${{ running: 'جاري التنفيذ', completed: 'اكتمل', stopped: 'متوقف', failed: 'تعذّر الإكمال', interrupted: 'توقّفت الخدمة؛ يمكن الاسترجاع', recovered: 'تم الاسترجاع' }[run.state] || run.state}`;
+  $('#agentBackground').classList.toggle('hidden', run.state !== 'running' || Boolean(run.comparisonMode));
   const log = $('#agentLog');
   log.textContent = (run.events || []).map(event => event.type === 'tool' ? `${event.name}: ${event.input}` : event.text || event.message || '').join('\n\n');
   log.scrollTop = log.scrollHeight;
@@ -1548,7 +1556,7 @@ async function followLocalAgent(reply) {
 $('#codingRecover').onclick = async () => {
   if (S.controller || projectSaving) return;
   if (!localAgentOrigin()) return openSettings('agent');
-  if (!confirm('استرجاع نسخة الكمبيوتر يستبدل ملفات نسخة سوالف لهذا المشروع. تبي تكمل؟')) return;
+  if (!confirm('استرجاع نسخة الكمبيوتر يستبدل ملفات نسخة نواة AI لهذا المشروع. تبي تكمل؟')) return;
   try {
     const state = await recoverLocalProject(S.chat);
     if (state.activeRun) {
@@ -1563,6 +1571,44 @@ $('#codingRecover').onclick = async () => {
 const projectFiles = () => S.chat?.project?.files || [];
 const agentDirectory = () => S.chat && db.settings.get(`agentDirectory.${S.chat.id}`, '');
 let comparisonUI;
+let workRunnerUI, workspaceUI;
+const hasBackgroundTask = chat => Boolean(chat?.messages?.some(message => message.agentBackground && !message.agentCompleted));
+$('#agentBackground').onclick = () => {
+  if (S.controller && S.activeAgentRun?.state === 'running' && !S.activeAgentRun.comparisonMode) S.controller.abort({ background: true });
+};
+async function followSavedTask(task, chat) {
+  if (!chat || S.controller || projectSaving || comparisonUI?.isBusy() || workspaceUI?.isBusy()) throw new Error('انتظر انتهاء الطلب الحالي أو انقله للخلفية أولًا.');
+  if (S.chat?.id !== chat.id && (input.value.trim() || S.attachments.length)) throw new Error('احفظ المسودة قبل الانتقال لمشروع آخر.');
+  if (S.chat?.id !== chat.id) await openChat(chat.id);
+  if (S.chat?.id !== chat.id) throw new Error('تعذّر فتح المشروع.');
+  $('#workToolsSheet').classList.add('hidden');
+  if (task.recoverable) {
+    await $('#codingRecover').onclick();
+    toast('تم طلب استرجاع ملفات المهمة. راجع الحالة ثم اكتب «كمل» للمتابعة.', 6000);
+    return;
+  }
+  let reply = S.chat.messages.find(message => message.agentRunId === task.id);
+  if (!reply) { reply = { role: 'assistant', text: '', agentRunId: task.id, agentEngine: task.engine, at: task.createdAt }; S.chat.messages.push(reply); }
+  delete reply.agentBackground;
+  const controller = new AbortController(); S.controller = controller; updateSend();
+  try {
+    await collectAgentRun(S.chat, reply, (type, data) => { if (type === 'agent') paintAgentActivity(data); else if (type === 'delta') renderMessages(); else if (type === 'status') setStatus(data.text); }, controller.signal);
+    await db.saveChat(S.chat);
+  } finally { finishRequest(); void loadChats(); }
+}
+$('#openWorkTools').onclick = () => {
+  workRunnerUI ||= initWorkRunner({ getChat: () => S.chat, getChats: () => S.chats, getProjectId: chat => localProjectId(chat), isLocal: localAgentOrigin,
+    getExecution: agentExecution, saveExecution: saveAgentExecution, loadStatus: localStatus, api: agentWorkApi,
+    onFollow: followSavedTask, onStop: task => answerStopTask(task.id),
+    onRuntimeChange: value => { if (value.runtime === 'windows') { db.settings.set('codingEngine', 'codex'); renderCodingSetup(); renderModelName(); } },
+  });
+  workspaceUI ||= initWorkspaceTools({ getChat: () => S.chat, isLocal: localAgentOrigin, getProjectId: chat => localProjectId(chat), api: agentWorkApi,
+    canStart: () => !fileDropBlocked(false) && !comparisonUI?.isBusy() && !hasBackgroundTask(S.chat),
+    onChanged: async (_state, chat) => { await db.saveChat(chat); if (S.chat === chat) { renderProjectCount(); renderProjectFolderControls(); } },
+  });
+  $('#workToolsSheet').classList.remove('hidden');
+  void workRunnerUI.refresh(); void workspaceUI.refresh();
+};
 async function runProjectComparison(comparison, chat) {
   if (S.chat !== chat || S.mode !== 'work' || fileDropBlocked(false)) throw new Error('افتح المشروع وانتظر انتهاء العملية الحالية قبل المقارنة.');
   if (!projectDraftClean()) throw new Error('احفظ التعديلات المفتوحة في محرر المشروع قبل المقارنة.');
@@ -1577,7 +1623,7 @@ async function runProjectComparison(comparison, chat) {
 }
 $('#openComparison').onclick = () => {
   comparisonUI ||= initProjectComparison({
-    getChat: () => S.chat, isLocal: localAgentOrigin,
+    getChat: () => S.chat, isLocal: localAgentOrigin, bindOpen: false,
     canStart: () => S.mode === 'work' && !fileDropBlocked(),
     getTargetDirectory: chat => db.settings.get(`agentDirectory.${chat.id}`, ''),
     getProjectId: chat => localProjectId(chat), api: agentComparisonApi,
@@ -1595,7 +1641,7 @@ $('#openComparison').onclick = () => {
 };
 
 async function linkWorkDirectory() {
-  if (S.controller || projectSaving || comparisonUI?.isBusy()) return;
+  if (S.controller || projectSaving || comparisonUI?.isBusy() || workspaceUI?.isBusy()) return;
   const chat = S.chat;
   if (!chat) return;
   projectSaving = true;
@@ -1656,7 +1702,7 @@ function renderProjectCount() {
     return;
   }
   $('#projectCount').textContent = linked ? `مجلد الجهاز: ${linked.directory.name}`
-    : projectFiles().length ? `نسخة سوالف · ${projectFiles().length} ملف` : 'مشروع جديد';
+    : projectFiles().length ? `نسخة نواة AI · ${projectFiles().length} ملف` : 'مشروع جديد';
   $('#projectLinkTop').classList.toggle('hidden', !localAgentOrigin() && (Boolean(linked) || typeof window.showDirectoryPicker !== 'function'));
 }
 
@@ -1670,7 +1716,7 @@ function projectProposalHTML(proposal) {
       ${before ? `<p>النسخة الحالية</p><pre dir="ltr">${esc(before.content)}</pre>` : ''}
       <p>النسخة المقترحة</p><pre dir="ltr">${esc(content)}</pre></details>`;
   }).join('');
-  const action = linkedFolders.has(S.chat.id) && !(localAgentOrigin() && agentDirectory()) ? 'طبّق على ملفات الجهاز' : 'طبّق على نسخة سوالف';
+  const action = linkedFolders.has(S.chat.id) && !(localAgentOrigin() && agentDirectory()) ? 'طبّق على ملفات الجهاز' : 'طبّق على نسخة نواة AI';
   return `<div class="project-proposal"><strong>تغييرات مقترحة</strong>${review}
     <button type="button" class="btn primary" data-apply-project>${action}</button></div>`;
 }
@@ -1702,7 +1748,7 @@ async function saveProjectFiles(files, { removedPath, writePaths } = {}) {
     return Boolean(link);
   } catch (error) {
     if (!saved) throw error;
-    throw new Error(`${error.message} نسخة سوالف محفوظة. راجع المجلد من «ملفات المشروع».`);
+    throw new Error(`${error.message} نسخة نواة AI محفوظة. راجع المجلد من «ملفات المشروع».`);
   } finally {
     if (saved) {
       if (link) await db.saveProjectFolder(chat.id, link).catch(() => {});
@@ -1750,10 +1796,10 @@ function renderProjectFolderControls() {
   $('#projectLinkFolder').textContent = direct ? 'تغيير مجلد الجهاز' : linked ? 'تحديث ربط المجلد' : 'ربط مجلد الجهاز';
   $('#projectWriteFolder').classList.toggle('hidden', Boolean(direct) || !linked);
   $('#projectRefreshFolder').classList.toggle('hidden', Boolean(direct) || !linked);
-  $('#projectFolderHint').textContent = direct ? `محرك البرمجة يقرأ ويعدّل الملفات في المجلد الأصلي «${direct}» مباشرة. قائمة الملفات أدناه تعرض النسخة المستوردة إلى سوالف.`
+  $('#projectFolderHint').textContent = direct ? `محرك البرمجة يقرأ ويعدّل الملفات في المجلد الأصلي «${direct}» مباشرة. قائمة الملفات أدناه تعرض النسخة المستوردة إلى نواة AI.`
     : linked ? `مرتبط بمجلد «${linked.directory.name}». تطبيق التغييرات يحفظها في المجلد مباشرة.`
-      : typeof window.showDirectoryPicker === 'function' ? 'اربط مجلد الجهاز للتعديل على ملفاته مباشرة. الاستيراد يفتح نسخة داخل سوالف.'
-        : 'للتعديل المباشر على ملفات ويندوز، افتح سوالف من Chrome أو Edge على نفس الجهاز.';
+      : typeof window.showDirectoryPicker === 'function' ? 'اربط مجلد الجهاز للتعديل على ملفاته مباشرة. الاستيراد يفتح نسخة داخل نواة AI.'
+        : 'للتعديل المباشر على ملفات ويندوز، افتح نواة AI من Chrome أو Edge على نفس الجهاز.';
 }
 
 let editorPath = '';
@@ -1847,15 +1893,15 @@ $('#projectSave').onclick = () => editProject(async (status) => {
   const linked = await saveProjectFiles(files, { writePaths: [destination] });
   editorPath = destination;
   renderProjectEditor(editorPath);
-  status.textContent = linked ? 'تم حفظ الملف في مجلد جهازك.' : 'تم حفظ الملف في نسخة سوالف.';
+  status.textContent = linked ? 'تم حفظ الملف في مجلد جهازك.' : 'تم حفظ الملف في نسخة نواة AI.';
 });
 $('#projectRemove').onclick = () => editProject(async (status) => {
   const fromDevice = linkedFolders.get(S.chat.id)?.baseline.has(editorPath);
-  if (!editorPath || !confirm(`تحذف الملف «${editorPath}» ${fromDevice ? 'من مجلد الجهاز؟' : 'من نسخة سوالف؟'}`)) return;
+  if (!editorPath || !confirm(`تحذف الملف «${editorPath}» ${fromDevice ? 'من مجلد الجهاز؟' : 'من نسخة نواة AI؟'}`)) return;
   const linked = await saveProjectFiles(projectFiles().filter(file => file.path !== editorPath), { removedPath: editorPath, writePaths: [editorPath] });
   editorPath = '';
   renderProjectEditor();
-  status.textContent = linked ? 'تم حذف الملف من المشروع ومجلد الجهاز.' : 'تم حذف الملف من نسخة سوالف.';
+  status.textContent = linked ? 'تم حذف الملف من المشروع ومجلد الجهاز.' : 'تم حذف الملف من نسخة نواة AI.';
 });
 let projectImporting = false;
 async function importProjectFiles(items) {
@@ -1971,7 +2017,7 @@ $('#projectLinkFolder').onclick = () => {
     const baseline = new Map(imported.map(file => [file.path, projectFileSignature(file)]));
     const existing = new Map(projectFiles().map(file => [file.path.toLowerCase(), projectFileSignature(file)]));
     const different = imported.some(file => existing.has(file.path.toLowerCase()) && existing.get(file.path.toLowerCase()) !== projectFileSignature(file));
-    if (different && !confirm('بعض الملفات تختلف. تبي تربط المجلد وتحتفظ بتعديلات سوالف للمراجعة؟')) return;
+    if (different && !confirm('بعض الملفات تختلف. تبي تربط المجلد وتحتفظ بتعديلات نواة AI للمراجعة؟')) return;
     const files = mergeProjectFiles(imported, projectFiles());
     await saveProjectFiles(files);
     const link = { directory, baseline };
@@ -1990,9 +2036,9 @@ $('#projectRefreshFolder').onclick = () => {
   void editProject(async (status) => {
     const chat = S.chat;
     const link = linkedFolders.get(chat.id);
-    if (!link || !confirm('تبي تعيد قراءة المجلد وتستبدل نسخة سوالف للملفات المرتبطة؟')) return;
+    if (!link || !confirm('تبي تعيد قراءة المجلد وتستبدل نسخة نواة AI للملفات المرتبطة؟')) return;
     if (link.directory.requestPermission && await link.directory.requestPermission({ mode: 'readwrite' }) !== 'granted') {
-      throw new Error('اسمح لسوالف بالوصول إلى المجلد، ثم حاول مرة ثانية.');
+      throw new Error('اسمح لنواة AI بالوصول إلى المجلد، ثم حاول مرة ثانية.');
     }
     const skippedFiles = [];
     projectImportReports.set(chat.id, skippedFiles);
@@ -2043,7 +2089,7 @@ $('#projectWriteFolder').onclick = () => {
   const linked = linkedFolders.get(S.chat.id);
   if (!linked) return;
   void projectTransfer(status, async () => {
-    if (!confirm(`تحفظ تغييرات سوالف في المجلد «${linked.directory.name}»؟`)) return;
+    if (!confirm(`تحفظ تغييرات نواة AI في المجلد «${linked.directory.name}»؟`)) return;
     let count;
     try {
       count = await writeProjectDirectory(linked.directory, linked.baseline, projectFiles(), S.chat.project?.removed || []);
@@ -2099,7 +2145,7 @@ $('#projectPush').onclick = () => {
   void projectTransfer(status, async () => {
     if (!projectPushPlan || projectPushPlan.project !== S.chat.project) throw new Error('تغيّرت ملفات المشروع. أعد مراجعة الرفع.');
     const { plan } = projectPushPlan;
-    const message = $('#projectCommitMessage').value.trim() || 'Update project from Sowalif';
+    const message = $('#projectCommitMessage').value.trim() || 'Update project from Nawa AI';
     status.textContent = 'أرفع التغييرات إلى GitHub…';
     const url = await pushProject(plan, $('#projectGithubToken').value.trim(), message);
     resetProjectPush();

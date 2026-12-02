@@ -1,4 +1,4 @@
-import { validProjectPath, projectFileBytes, isBinaryProjectFile } from './project.js?v=53';
+import { validProjectPath, projectFileBytes, isBinaryProjectFile } from './project.js?v=57';
 
 const shaPattern = /^[a-f0-9]{40}$/i;
 const refPath = branch => branch.split('/').map(encodeURIComponent).join('/');
@@ -82,7 +82,7 @@ export async function prepareProjectPush({ repository, token, files, removed = [
   const commit = await github(repo, token, `/git/commits/${parent}`);
   const baseTree = requireSha(commit.tree?.sha);
   const { tree, truncated } = await github(repo, token, `/git/trees/${baseTree}?recursive=1`);
-  if (truncated) throw new Error('المستودع كبير جدًا لمراجعة الملفات بأمان من سوالف.');
+  if (truncated) throw new Error('المستودع كبير جدًا لمراجعة الملفات بأمان من نواة AI.');
   const entries = new Map(tree.map(item => [item.path.toLowerCase(), item]));
   const changes = [];
   function remoteFile(path) {

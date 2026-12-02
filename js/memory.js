@@ -1,11 +1,11 @@
-import { settings, recallChats, uid } from './db.js?v=50';
+import { settings, recallChats, uid } from './db.js?v=57';
 
 export const normalize = (value) => String(value || '').normalize('NFKC').toLowerCase().replace(/[\u064B-\u065F\u0670\u0640]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/[^\p{L}\p{N}\s]/gu, ' ').replace(/\s+/g, ' ').trim();
 const STOP = new Set('من في على الي الى عن ان انا انت هو هي هذا هذي هذه ذاك ذلك اللي لي لك له لها مع او و يا هل ما لا اي كل بس ابي اريد شنو وش كيف متي متى كان تكون يكون عند عندي عندك قل قلت قول قولي عطيني عطني اكتب اشرح موضوع الموضوع the a an is of to and for it this that'.split(' '));
 for (const word of 'كمل نكمل كملي كملها السابق سابق سابقا سابقة السابقة تكلمنا كلمتك ناقشنا تذكر تتذكر موضوعنا قبل عنه عنها عنهما فيه عليها عليه المحادثه محادثه شات last time we discussed continue previous conversation chat talked earlier about'.split(' ')) STOP.add(word);
 const aliases = new Map([
   ['gold', 'ذهب'], ['xauusd', 'ذهب'], ['xau', 'ذهب'],
-  ['forex', 'فوركس'], ['sowalif', 'سوالف'], ['metatrader5', 'mt5'], ['ميتاتريدر5', 'mt5'],
+  ['forex', 'فوركس'], ['sowalif', 'سوالف'], ['nawa', 'سوالف'], ['نواه', 'سوالف'], ['metatrader5', 'mt5'], ['ميتاتريدر5', 'mt5'],
 ]);
 function term(word) {
   const stem = word.replace(/^(?:وال|بال|فال|كال|لل|ال)(?=\p{Script=Arabic}{3})/u, '').replace(/ة$/u, 'ه');

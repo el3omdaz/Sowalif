@@ -42,7 +42,7 @@ export function initMarket({ local, analyze }) {
       ...(body === undefined ? {} : { body: JSON.stringify(body) }), cache: 'no-store', credentials: 'omit', redirect: 'error',
       referrerPolicy: 'same-origin', signal: AbortSignal.timeout(30000) });
     if (!response.headers.get('content-type')?.includes('application/json') || response.status === 404 && route === 'status') {
-      throw new Error(local ? 'أعد تشغيل نسخة سوالف للكمبيوتر لتفعيل السوق.' : 'خدمة السوق تحتاج تشغيلًا على خادم سوالف. افتح نسخة الكمبيوتر لمتابعة السوق محليًا.');
+      throw new Error(local ? 'أعد تشغيل نسخة نواة AI للكمبيوتر لتفعيل السوق.' : 'خدمة السوق تحتاج تشغيلًا على خادم نواة AI. افتح نسخة الكمبيوتر لمتابعة السوق محليًا.');
     }
     const result = await response.json();
     if (response.status === 401) throw new Error('أدخل رمز الوصول لخدمة السوق.');
@@ -217,12 +217,12 @@ export function initMarket({ local, analyze }) {
     if (enabled && await globalThis.Notification?.requestPermission() !== 'granted') throw new Error('فعّل إذن الإشعارات من إعدادات الجهاز.');
     const registration = await navigator.serviceWorker?.getRegistration();
     const manager = registration?.pushManager;
-    if (!manager || !data?.pushKey) throw new Error('الإشعارات تحتاج متصفحًا يدعمها. على الآيفون افتح سوالف من الشاشة الرئيسية.');
+    if (!manager || !data?.pushKey) throw new Error('الإشعارات تحتاج متصفحًا يدعمها. على الآيفون افتح نواة AI من الشاشة الرئيسية.');
     let subscription = await manager.getSubscription();
     const registeredKey = subscription?.options?.applicationServerKey;
     if (enabled && registeredKey) {
       const current = btoa(String.fromCharCode(...new Uint8Array(registeredKey))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-      if (current !== data.pushKey.replace(/=+$/, '')) throw new Error('خادم السوق وإشعارات سوالف يحتاجان مفتاح الإشعارات نفسه على هذا الجهاز.');
+      if (current !== data.pushKey.replace(/=+$/, '')) throw new Error('خادم السوق وإشعارات نواة AI يحتاجان مفتاح الإشعارات نفسه على هذا الجهاز.');
     }
     if (!subscription && enabled) subscription = await manager.subscribe({ userVisibleOnly: true, applicationServerKey: data.pushKey });
     if (subscription) await api('subscription', { enabled, subscription: subscription.toJSON() });

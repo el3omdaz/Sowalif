@@ -1,4 +1,4 @@
-import { CONNECTED_SCOPES } from './connected-accounts.js?v=50';
+import { CONNECTED_SCOPES } from './connected-accounts.js?v=57';
 
 const MICROSOFT = 'https://login.microsoftonline.com/common/oauth2/v2.0';
 const encodeBase64Url = bytes => btoa(String.fromCharCode(...bytes)).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');
@@ -53,7 +53,7 @@ export const microsoftRedirectUri = () => new URL('../oauth-microsoft.html', imp
 export async function connectMicrosoft(clientId, scopes = CONNECTED_SCOPES.microsoft) {
   const id = String(clientId || '').trim();
   if (!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(id)) throw new Error('أدخل معرّف Application (client) ID من Microsoft.');
-  if (!globalThis.crypto?.subtle || typeof BroadcastChannel !== 'function') throw new Error('افتح سوالف في متصفح حديث عبر HTTPS أو نسخة الكمبيوتر.');
+  if (!globalThis.crypto?.subtle || typeof BroadcastChannel !== 'function') throw new Error('افتح نواة AI في متصفح حديث عبر HTTPS أو نسخة الكمبيوتر.');
   const state = random();
   const verifier = random();
   const channel = new BroadcastChannel(`sowalif-microsoft:${state}`);

@@ -149,7 +149,7 @@ export function createFileService(dataDir, { scanMs = SCAN_MS, scanEntries = SCA
       const requested = absolutePath(path);
       const roots = await authorized();
       const canonical = remove ? requested : await directory(requested);
-      if (excluded(canonical)) throw fail('هذا المجلد خاص بملفات خدمة سوالف.');
+      if (excluded(canonical)) throw fail('هذا المجلد خاص بملفات خدمة نواة AI.');
       if (remove) {
         return saveRoots(roots.filter(root => !samePath(root, canonical)));
       }
@@ -422,7 +422,7 @@ export function createFileService(dataDir, { scanMs = SCAN_MS, scanEntries = SCA
         const candidates = roots.filter(root => inside(root, path)).sort((a, b) => b.length - a.length);
         const root = candidates[0];
         if (!root || samePath(root, path) || controlFile(path) || (!allowTrash && excluded(path))) {
-          throw fail('المسار خارج المجلدات المضافة أو خاص بخدمة سوالف.', 403);
+          throw fail('المسار خارج المجلدات المضافة أو خاص بخدمة نواة AI.', 403);
         }
         await directory(root);
         await directory(dirname(path));

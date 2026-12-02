@@ -1,8 +1,9 @@
 import { app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, session, shell, Tray } from 'electron';
 import { join } from 'node:path';
+import { mkdirSync } from 'node:fs';
 import { allowDesktopPermission, externalWebLink, isDesktopDocument, ORIGIN, startDesktopServer } from './runtime.mjs';
 
-const title = 'سوالف';
+const title = 'نواة AI';
 const partition = 'persist:sowalif';
 let win, tray, worker;
 let quitting = false;
@@ -71,12 +72,17 @@ function setupDirectoryPicker() {
   ipcMain.handle('sowalif:pick-directory', async event => {
     if (!win || event.sender !== win.webContents || event.senderFrame !== win.webContents.mainFrame ||
         !isDesktopDocument(event.senderFrame?.url)) return '';
-    const result = await dialog.showOpenDialog(win, { title: 'اختيار مجلد في سوالف', properties: ['openDirectory'] });
+    const result = await dialog.showOpenDialog(win, { title: 'اختيار مجلد في نواة AI', properties: ['openDirectory'] });
     return result.canceled ? '' : result.filePaths[0] || '';
   });
 }
 
-app.setName('Sowalif');
+// Keep existing accounts, IndexedDB and service history in their original profile.
+const legacyUserData = join(app.getPath('appData'), 'Sowalif');
+mkdirSync(legacyUserData, { recursive: true });
+app.setPath('userData', legacyUserData);
+app.setPath('sessionData', legacyUserData);
+app.setName('Nawa AI');
 if (!app.requestSingleInstanceLock()) app.quit();
 else {
   app.on('second-instance', showWindow);
@@ -103,11 +109,11 @@ else {
     tray = new Tray(icon.resize({ width: 32, height: 32 }));
     tray.setToolTip(title);
     tray.on('click', showWindow);
-    tray.setContextMenu(Menu.buildFromTemplate([{ label: 'فتح سوالف', click: showWindow }, { label: 'خروج', click: () => app.quit() }]));
+    tray.setContextMenu(Menu.buildFromTemplate([{ label: 'فتح نواة AI', click: showWindow }, { label: 'خروج', click: () => app.quit() }]));
     await createWindow(root, icon);
   }).catch(error => {
-    const message = error.code === 'EADDRINUSE' ? 'عنوان سوالف المحلي مستخدم. أغلق التطبيق الذي يستخدم المنفذ 4782 ثم افتح سوالف.'
-      : 'تعذّر فتح سوالف. أعد فتح التطبيق أو فك الضغط عن مجلد النسخة كاملًا.';
+    const message = error.code === 'EADDRINUSE' ? 'عنوان نواة AI المحلي مستخدم. أغلق التطبيق الذي يستخدم المنفذ 4782 ثم افتح نواة AI.'
+      : 'تعذّر فتح نواة AI. أعد فتح التطبيق أو فك الضغط عن مجلد النسخة كاملًا.';
     dialog.showErrorBox(title, message);
     app.quit();
   });
