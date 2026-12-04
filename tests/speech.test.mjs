@@ -5,8 +5,8 @@ import { mkdtemp, readFile, writeFile, unlink, rmdir } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import vm from 'node:vm';
-import { applyProjectProposal, readProjectFiles, mergeProjectFiles, projectFileBytes } from '../js/project.js?v=57';
-import { writeProjectDirectory } from '../js/project-folder.js?v=57';
+import { applyProjectProposal, readProjectFiles, mergeProjectFiles, projectFileBytes } from '../js/project.js?v=58';
+import { writeProjectDirectory } from '../js/project-folder.js?v=58';
 import { reasoningLevels } from '../js/reasoning.js?v=50';
 import { CODING_ENGINES, CODING_PROVIDERS, codingEngineById, codingEngineName, codingModelConfig } from '../js/agent-engines.js?v=51';
 
@@ -45,6 +45,7 @@ function app({ navigator = {}, coarsePointer = false } = {}) {
     Option: class { constructor(text, value) { Object.assign(this, { text, value }); } },
     agentCredentials: () => ({ engine: 'off', provider: 'openrouter', key: '', model: '' }),
     agentExecution: () => ({ runtime: 'docker' }),
+    mediaProvider: () => 'kie',
     CODING_ENGINES, CODING_PROVIDERS, codingEngineById, codingEngineName, codingModelConfig,
     localAgentOrigin: () => false,
     projectAutoApprove: () => false,

@@ -10,17 +10,17 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="نواة AI">
-  <link rel="manifest" href="manifest.webmanifest?v=57">
-  <link rel="icon" href="icon-192.png?v=57">
-  <link rel="apple-touch-icon" href="icon-180.png?v=57">
-  <link rel="stylesheet" href="style.css?v=57">
+  <link rel="manifest" href="manifest.webmanifest?v=58">
+  <link rel="icon" href="icon-192.png?v=58">
+  <link rel="apple-touch-icon" href="icon-180.png?v=58">
+  <link rel="stylesheet" href="style.css?v=58">
 </head>
 <body>
   <div id="app" class="app">
     <aside id="side" class="side">
       <div class="side-head">
         <div class="side-heading">
-          <div class="wordmark"><img class="history-brand-icon" src="icon-192.png?v=57" alt="" aria-hidden="true" width="34" height="34"><span class="history-brand-name">نواة AI <small>ذكاء يفهم وينفّذ</small></span></div>
+          <div class="wordmark"><img class="history-brand-icon" src="icon-192.png?v=58" alt="" aria-hidden="true" width="34" height="34"><span class="history-brand-name">نواة AI <small>ذكاء يفهم وينفّذ</small></span></div>
           <button id="historyCollapse" class="icon-btn history-collapse" type="button" aria-label="طي سجل المحادثات" title="طي سجل المحادثات" aria-controls="chatList" aria-expanded="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M10 4v16m5-11-3 3 3 3"/></svg></button>
         </div>
         <button id="newChat" class="btn primary wide history-action" type="button" aria-label="محادثة جديدة" title="محادثة جديدة"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14m-7-7h14"/></svg><span class="history-action-label">محادثة جديدة</span></button>
@@ -77,7 +77,7 @@
 
       <section id="messages" class="messages" aria-label="المحادثة">
         <div id="empty" class="empty">
-          <div class="welcome-mark" aria-hidden="true"><img src="icon-192.png?v=57" alt="" width="80" height="80"></div>
+          <div class="welcome-mark" aria-hidden="true"><img src="icon-192.png?v=58" alt="" width="80" height="80"></div>
           <h2 id="emptyTitle">شلون أقدر أساعدك؟</h2>
           <p id="emptyModel"></p>
           <div id="chatChips" class="chips">
@@ -408,11 +408,68 @@
 
   <!-- الإعدادات -->
   <div id="settingsSheet" class="sheet hidden">
-    <div class="sheet-card">
-      <div class="sheet-head"><h3>الإعدادات</h3><button class="icon-btn" data-close>✕</button></div>
-      <div class="settings">
-        <details class="settings-group" name="settings-sections" data-settings="cloud">
-          <summary><span><strong>الحساب والمزامنة</strong><small>محادثاتك وصورك على كل أجهزتك</small></span></summary>
+    <div class="sheet-card settings-shell" role="dialog" aria-modal="true" aria-labelledby="settingsDialogTitle">
+      <div class="sheet-head settings-shell-head"><div class="settings-dialog-title"><button id="settingsMenuToggle" class="icon-btn settings-menu-toggle" type="button" aria-label="أقسام الإعدادات" aria-controls="settingsNav" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><h3 id="settingsDialogTitle">الإعدادات</h3></div><button class="icon-btn" type="button" data-close aria-label="إغلاق الإعدادات">✕</button></div>
+      <div class="settings-layout">
+        <aside class="settings-sidebar" aria-label="التنقل في الإعدادات">
+          <div class="settings-brand"><img src="icon-192.png?v=58" alt="" width="44" height="44"><div><strong>نواة AI</strong><small dir="ltr">Nawa AI</small></div></div>
+          <div class="settings-search"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input id="settingsSearch" type="search" dir="auto" placeholder="ابحث في الإعدادات" aria-label="ابحث في الإعدادات" aria-controls="settingsNav"></div>
+          <nav id="settingsNav" class="settings-nav" aria-label="أقسام الإعدادات"><button type="button" data-settings-page="keys" aria-controls="settingsPage-keys" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="8" cy="15" r="5"/><path d="m12 11 8-8 2 2-2 2 2 2-3 3-2-2-2 2"/></svg><span>مفاتيح الخدمات</span></button><button type="button" data-settings-page="models" aria-controls="settingsPage-models" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m12 3 10 5-10 5L2 8l10-5Zm-9 9 9 5 9-5M3 16l9 5 9-5"/></svg><span>النماذج</span></button><button type="button" data-settings-page="agent" aria-controls="settingsPage-agent" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m8 6-6 6 6 6M16 6l6 6-6 6M14 3l-4 18"/></svg><span>البرمجة</span></button><button type="button" data-settings-page="cloud" aria-controls="settingsPage-cloud" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="7" r="4"/><path d="M4 21v-3a8 8 0 0 1 16 0v3"/></svg><span>الحساب والمزامنة</span></button><button type="button" data-settings-page="memory" aria-controls="settingsPage-memory" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 4a3 3 0 0 0-5 3 4 4 0 0 0-1 7 4 4 0 0 0 6 6M15 4a3 3 0 0 1 5 3 4 4 0 0 1 1 7 4 4 0 0 1-6 6M9 3v18M15 3v18M5 9h4m6 6h4"/></svg><span>الذاكرة والتعليمات</span></button><button type="button" data-settings-page="preferences" aria-controls="settingsPage-preferences" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="2" y="3" width="20" height="14" rx="3"/><path d="M8 21h8m-4-4v4"/></svg><span>المظهر والصوت</span></button><button type="button" data-settings-page="notifications" aria-controls="settingsPage-notifications" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M18 8a6 6 0 0 0-12 0c0 8-3 8-3 10h18c0-2-3-2-3-10M10 21h4"/></svg><span>الإشعارات</span></button><button type="button" data-settings-page="backup" aria-controls="settingsPage-backup" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 18H6a4 4 0 0 1-1-8 7 7 0 0 1 14-1 5 5 0 0 1 0 10h-2M12 12v10m-4-6 4-4 4 4"/></svg><span>النسخ الاحتياطي</span></button></nav>
+          <p id="settingsSearchEmpty" class="muted hidden" role="status">ما لقيت إعدادات مطابقة.</p>
+        </aside>
+        <div class="settings settings-content"><section class="settings-group settings-page" data-settings="keys" aria-labelledby="settingsKeysTitle">
+ <div class="settings-page-heading"><h3 id="settingsKeysTitle">مفاتيح الخدمات</h3><p class="muted">أضف المفتاح مرة واحدة، واستخدمه في الأقسام التي يدعمها المزوّد.</p></div>
+ <div class="settings-vault-banner"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 18H6a4 4 0 0 1-1-8 7 7 0 0 1 14-1 5 5 0 0 1 0 10h-2M12 12v10m-4-6 4-4 4 4"/></svg><div><strong>مفاتيح حسابك</strong><p id="settingsVaultStatus" role="status">جارٍ قراءة حالة المفاتيح…</p></div><button id="settingsVaultSync" class="btn ghost" type="button">مزامنة الآن</button></div>
+ <button id="settingsVaultImport" class="btn ghost hidden" type="button">نقل مفاتيح هذا الجهاز إلى حسابي</button>
+ <div id="settingsProviderCards" class="settings-provider-grid" aria-label="مزوّدو الخدمات"></div>
+ <section id="settingsKeyEditor" class="settings-key-editor hidden" aria-labelledby="settingsKeyName">
+  <div class="settings-key-editor-head"><h4 id="settingsKeyName">مفتاح الخدمة</h4><span id="settingsKeyUsage" class="muted"></span></div>
+  <label for="settingsKeyInput">مفتاح الخدمة</label>
+  <div class="settings-key-input"><input id="settingsKeyInput" type="password" dir="ltr" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="الصق المفتاح هنا"><button id="settingsKeyReveal" class="icon-btn" type="button" aria-label="إظهار المفتاح" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
+  <p id="settingsKeyStatus" class="muted" role="status"></p>
+  <div class="settings-key-actions"><a id="settingsKeyHelp" href="#" target="_blank" rel="noopener noreferrer">الحصول على مفتاح ↗</a><button id="settingsKeySave" class="btn primary" type="button">حفظ في حسابي</button></div>
+  <details class="settings-key-more"><summary>خيارات المفتاح</summary><button id="settingsKeyRemove" class="btn danger" type="button">حذف المفتاح من حسابي</button></details>
+ </section>
+ <p class="settings-key-privacy muted">المفاتيح خاصة بحسابك، ولا تظهر في المحادثات أو ملفات التصدير.</p>
+</section><section class="settings-group settings-page" data-settings="models" aria-labelledby="settingsModelsTitle">
+ <div class="settings-page-heading"><h3 id="settingsModelsTitle">النماذج والمفضلة</h3><p class="muted">رتّب نماذج المحادثة والصور والفيديو من مكان واحد.</p></div>
+ <div class="settings-model-tabs" role="tablist" aria-label="نوع النماذج">
+  <button type="button" role="tab" id="settingsChatTab" data-settings-model-tab="chat" aria-controls="settingsChatPanel" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m12 3 10 5-10 5L2 8l10-5Zm-9 9 9 5 9-5M3 16l9 5 9-5"/></svg>المحادثة</button>
+  <button type="button" role="tab" id="settingsImageTab" data-settings-model-tab="image" aria-controls="settingsImagePanel" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8" cy="8" r="2"/><path d="m4 18 5-5 4 4 4-6 4 6"/></svg>الصور</button>
+  <button type="button" role="tab" id="settingsVideoTab" data-settings-model-tab="video" aria-controls="settingsVideoPanel" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="2" y="5" width="14" height="14" rx="3"/><path d="m16 10 6-4v12l-6-4"/></svg>الفيديو</button>
+ </div>
+ <div id="settingsMediaProviderRow" class="settings-context-card hidden"><label for="mediaProvider">مزوّد الصور والفيديو</label><select id="mediaProvider" aria-label="مزوّد الصور والفيديو"><option value="auto">تلقائي</option><option value="piapi">PiAPI</option><option value="kie">kie.ai</option></select><p class="muted">الاختيار مستقل عن مزوّد المحادثة. التلقائي يفضّل PiAPI عند توفر مفتاحه.</p><button type="button" class="btn ghost" data-settings-manage-key="media">إدارة مفتاح المزوّد</button></div>
+ <div id="settingsChatPanel" data-settings-model-panel="chat" role="tabpanel" aria-labelledby="settingsChatTab">
+  <div class="settings-context-card"><label for="providerSelect">مزوّد المحادثة</label><select id="providerSelect" aria-label="مزوّد الخدمة"><option value="kie">kie.ai</option><option value="openrouter">OpenRouter</option></select><button type="button" class="btn ghost" data-settings-manage-key="chat">إدارة مفتاح المزوّد</button></div>
+  <div class="settings-preference-grid"><div><label for="defaultModel">النموذج الافتراضي</label><select id="defaultModel"></select></div><div><label for="settingsDefaultThinking">التفكير الافتراضي</label><select id="settingsDefaultThinking"><option value="max">أقصى المتاح للنموذج</option><option value="deep">تفكير عميق</option><option value="normal">عادي</option></select></div></div>
+  <div class="settings-model-footer"><button id="refreshModels" class="btn ghost hidden" type="button">تحديث القائمة</button><p id="catalogMsg" class="muted" role="status"></p></div>
+  <details class="settings-subgroup"><summary>خيارات متقدمة</summary><div class="settings-body"><p id="diagnoseHelp" class="muted">فحص الاتصال والنماذج اختبار مدفوع من رصيد المزوّد، بدون محادثاتك أو ملفاتك.</p><div class="row"><button id="diagnoseBtn" class="btn ghost" type="button">فحص الاتصال والنماذج</button><button id="cancelDiagnosis" class="btn ghost hidden" type="button">إلغاء</button></div><pre id="diagnosisReport" class="diagnosis-report" dir="auto" role="status"></pre><button id="copyDiagnosis" class="btn ghost hidden" type="button">نسخ نتيجة الفحص</button></div></details>
+ </div>
+ <div id="settingsImagePanel" data-settings-model-panel="image" role="tabpanel" aria-labelledby="settingsImageTab" hidden>
+  <section class="settings-context-card" data-settings-media-provider="kie"><h4>نماذج الصور · kie.ai</h4><p id="mediaKieKeyState" class="muted" role="status"></p><label for="kieImageModel">النموذج الافتراضي للصور</label><select id="kieImageModel"><option value="auto">تلقائي — Nano Banana 2.1</option><option value="nano-banana-2-1">Nano Banana 2.1</option><option value="nano-banana-pro">Nano Banana Pro</option></select><button class="btn ghost" type="button" data-settings-manage-key="kie">إدارة المفتاح</button></section>
+  <section class="settings-context-card" data-settings-media-provider="piapi"><h4>نماذج الصور · PiAPI</h4><p id="piapiKeyState" class="muted" role="status"></p><label for="piapiImageModel">النموذج الافتراضي للصور</label><select id="piapiImageModel"></select><button class="btn ghost" type="button" data-settings-manage-key="piapi">إدارة المفتاح</button></section>
+ </div>
+ <div id="settingsVideoPanel" data-settings-model-panel="video" role="tabpanel" aria-labelledby="settingsVideoTab" hidden>
+  <section class="settings-context-card" data-settings-media-provider="kie"><h4>نماذج الفيديو · kie.ai</h4><p id="videoKieKeyState" class="muted" role="status"></p><label for="kieVideoModel">النموذج الافتراضي للفيديو</label><select id="kieVideoModel"><option value="auto">تلقائي — Kling 2.6</option><option value="kling-2.6">Kling 2.6 — نص أو صورة إلى فيديو</option><option value="wan-2.6">Wan 2.6 — صورة إلى فيديو مع صوت</option><option value="seedance-2.5">Seedance 2.5 — يدعم الصورة المرفقة</option></select><button class="btn ghost" type="button" data-settings-manage-key="kie">إدارة المفتاح</button></section>
+  <section class="settings-context-card" data-settings-media-provider="piapi"><h4>نماذج الفيديو · PiAPI</h4><p id="videoPiapiKeyState" class="muted" role="status"></p><label for="piapiVideoModel">النموذج الافتراضي للفيديو</label><select id="piapiVideoModel"></select><label for="piapiDuration">مدة الفيديو</label><select id="piapiDuration"><option value="5">5 ثوانٍ</option><option value="10">10 ثوانٍ</option></select><p class="muted">Framepack مدته 10 ثوانٍ. احفظ الفيديو قبل انتهاء رابطه.</p><button class="btn ghost" type="button" data-settings-manage-key="piapi">إدارة المفتاح</button></section>
+ </div>
+ <div class="settings-model-management">
+  <input id="settingsModelSearch" type="search" dir="auto" placeholder="ابحث باسم النموذج أو المزوّد" aria-label="البحث في النماذج" aria-controls="settingsModelList">
+  <div class="settings-model-filters" role="group" aria-label="قائمة النماذج"><button class="btn ghost" type="button" data-settings-model-filter="favorites" aria-pressed="true">المفضلة</button><button class="btn ghost" type="button" data-settings-model-filter="all" aria-pressed="false">كل النماذج</button><button class="btn ghost" type="button" data-settings-model-filter="hidden" aria-pressed="false">المخفية</button></div>
+  <label class="check-row settings-favorites-only"><input id="settingsFavoritesOnly" type="checkbox"> اعرض المفضلة فقط عند تبديل النموذج</label>
+  <div id="settingsModelList" class="settings-model-list" aria-live="polite"></div>
+ </div>
+ <details id="settingsMediaAdvancedRow" class="settings-subgroup hidden"><summary>إعدادات المراجع</summary><div class="settings-body"><label for="referenceUploadProvider">رفع المراجع بدون تسجيل دخول</label><select id="referenceUploadProvider"><option value="piapi">PiAPI — من نسخة الكمبيوتر المحلية</option><option value="kie">kie.ai — يعمل أيضاً على الآيفون</option></select><p class="muted">بعد تسجيل الدخول تُرفع المراجع إلى التخزين الخاص بحسابك. اختيار kie.ai هنا يرفع الصور إليه ويرسل روابطها إلى PiAPI للتوليد، ويحتاج مفتاح kie.ai.</p></div></details>
+</section><section class="settings-group settings-page" data-settings="agent" aria-labelledby="settingsAgentTitle">
+ <div class="settings-page-heading"><h3 id="settingsAgentTitle">البرمجة والتنفيذ</h3><p class="muted">اختر المحرك، وخلّ إعداداته بمكان واحد.</p></div>
+ <h4>المحرك الافتراضي</h4><div class="settings-engine-grid"><button type="button" class="settings-engine" data-settings-engine="codex" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m8 6-6 6 6 6M16 6l6 6-6 6M14 3l-4 18"/></svg><span dir="ltr">Codex</span></button><button type="button" class="settings-engine" data-settings-engine="claude" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m12 3 10 5-10 5L2 8l10-5Zm-9 9 9 5 9-5M3 16l9 5 9-5"/></svg><span dir="ltr">Claude Code</span></button><button type="button" class="settings-engine" data-settings-engine="antigravity" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m12 3 10 5-10 5L2 8l10-5Zm-9 9 9 5 9-5M3 16l9 5 9-5"/></svg><span dir="ltr">Google Antigravity</span></button><button type="button" class="settings-engine" data-settings-engine="opencode" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m12 3 10 5-10 5L2 8l10-5Zm-9 9 9 5 9-5M3 16l9 5 9-5"/></svg><span dir="ltr">OpenCode</span></button></div>
+ <button type="button" class="settings-text-button" data-settings-engine="off">اقتراحات فقط</button>
+ <div class="settings-context-card"><label for="codingProvider">مزوّد التشغيل</label><select id="codingProvider"><option value="openrouter">OpenRouter</option><option value="anthropic">Anthropic API</option><option value="openai">OpenAI API</option><option value="google">Gemini API</option></select><div class="settings-inline-status"><p id="codingKeyHint" class="muted" role="status"></p><button type="button" class="btn ghost" data-settings-manage-key="agent">إدارة المفتاح</button></div><div class="settings-current-model"><span>النموذج</span><strong id="settingsCodingModelSummary" dir="auto">تلقائي</strong></div><p class="muted">يمكن تغيير النموذج من الخيارات المتقدمة.</p></div>
+ <section class="settings-runtime-card"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="2" y="3" width="20" height="14" rx="3"/><path d="M8 21h8m-4-4v4"/></svg><div><h4>جاهزية جهاز التنفيذ</h4><p id="codingStatus" class="muted" role="status">لم يُفحص الاتصال بعد</p></div><button id="settingsCheckRuntime" class="btn ghost" type="button">فحص بيئة التشغيل</button><div class="settings-runtime-links"><a id="codingOpenLocal" href="http://127.0.0.1:4781/" target="_blank" rel="noopener noreferrer">فتح النسخة المحلية ↗</a><a id="codingOpenDesktop" href="http://127.0.0.1:4782/" target="_blank" rel="noopener noreferrer">فتح نسخة الكمبيوتر ↗</a></div></section>
+ <section class="settings-runtime-card"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 7V5a2 2 0 0 1 2-2h5l3 3h6a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/></svg><div><h4>إعدادات المشروع الحالي</h4><p class="muted">المجلد والصلاحيات وموارد التنفيذ تُحفظ لكل مشروع.</p></div><button id="settingsOpenProjectTools" class="btn ghost" type="button">فتح أدوات المشروع</button></section>
+ <details class="settings-subgroup"><summary>خيارات متقدمة</summary><div class="settings-body"><label for="codingModel">معرّف النموذج · اختياري</label><input id="codingModel" type="text" dir="ltr" placeholder="اتركه فارغاً للاختيار التلقائي" maxlength="150"><div id="codingBudgetFields"><label for="codingBudget">حد التكلفة التقديري لطلب Claude · بالدولار</label><input id="codingBudget" type="number" min="0.1" max="10" step="0.1" value="2"></div><p class="muted">تكلفة الطلب حسب المزوّد. إعدادات المدة والمتصفح وموارد التشغيل داخل أدوات المشروع.</p></div></details>
+</section><section class="settings-group settings-page" data-settings="cloud">
+          <div class="settings-page-heading"><h3>الحساب والمزامنة</h3><p class="muted">محادثاتك وصورك على كل أجهزتك</p></div>
           <div class="settings-body">
             <p id="cloudAccount" class="account-state" role="status">بياناتك محفوظة على هذا الجهاز</p>
             <div id="cloudLogin" class="cloud-login">
@@ -427,95 +484,40 @@
               <button id="cloudSync" class="btn primary">مزامنة الآن</button>
               <button id="cloudImport" class="btn ghost">استيراد محادثات هذا الجهاز للحساب</button>
               <button id="cloudSignOut" class="btn ghost">تسجيل الخروج</button>
-              <p class="muted">تتزامن المحادثات والصور والتعليمات. مفاتيح المزوّدين تبقى على كل جهاز. المزامنة تلقائية أثناء فتح نواة AI.</p>
+              <p class="muted">تتزامن المحادثات والصور والتعليمات عند تسجيل الدخول. حالة مفاتيح الخدمات تظهر في صفحتها.</p>
             </div>
             <p id="cloudStatus" class="muted" role="status"></p>
             <div id="cloudConflict" class="hidden"><p>تغيّرت التعليمات على جهازين. أي نسخة تعتمد؟</p><div class="row"><button id="cloudKeepLocal" class="btn ghost">نسخة هذا الجهاز</button><button id="cloudKeepRemote" class="btn ghost">نسخة السحابة</button></div></div>
           </div>
-        </details>
-        <details class="settings-group" name="settings-sections" data-settings="agent">
-          <summary><span><strong>محرك البرمجة على الكمبيوتر</strong><small>النموذج والمزوّد ومفتاح التشغيل</small></span></summary>
+        </section><section class="settings-group settings-page" data-settings="memory">
+          <div class="settings-page-heading"><h3>التعليمات والذاكرة</h3><p class="muted">تفضيلاتك وربط المحادثات</p></div>
           <div class="settings-body">
-            <p id="codingStatus" class="muted" role="status"></p>
-            <a id="codingOpenLocal" href="http://127.0.0.1:4781/" class="btn ghost" target="_blank" rel="noopener noreferrer">فتح النسخة المحلية في المتصفح ↗</a>
-            <a id="codingOpenDesktop" href="http://127.0.0.1:4782/" class="btn ghost" target="_blank" rel="noopener noreferrer">فتح نسخة Sowalif.exe المحلية ↗</a>
-            <label for="codingProvider">مزوّد محرك البرمجة</label><select id="codingProvider"><option value="openrouter">OpenRouter</option><option value="anthropic">Anthropic API</option><option value="openai">OpenAI API</option><option value="google">Gemini API</option></select>
-            <p id="codingKeyHint" class="muted"></p>
-            <input id="codingKey" type="password" dir="ltr" autocomplete="off" aria-label="مفتاح محرك البرمجة" placeholder="مفتاح API">
-            <button id="saveCodingKey" class="btn primary">حفظ المفتاح</button>
-            <button id="forgetCodingKey" class="btn ghost">مسح مفتاح المحرك</button>
-            <details class="settings-subgroup"><summary>خيارات المحرك</summary><div class="settings-subbody">
-            <label for="codingModel">معرّف النموذج · اختياري</label><input id="codingModel" type="text" dir="ltr" placeholder="اتركه فارغاً للاختيار التلقائي" maxlength="150">
-            <div id="codingBudgetFields"><label for="codingBudget">حد التكلفة التقديري لطلب Claude · بالدولار</label><input id="codingBudget" type="number" min="0.1" max="10" step="0.1" value="2"></div>
-            <p class="muted">مدة المهمة ومواردها تُحدد من «أدوات الشغل» لكل مشروع. تكلفة الطلب حسب مزوّد المحرك.</p></div></details>
-            <p class="muted">المفاتيح محلية. يعمل المحرك في Docker داخل مجلد المشروع المرتبط أو نسخة نواة AI.</p>
-          </div>
-        </details>
-        <details class="settings-group" name="settings-sections" data-settings="models">
-          <summary><span><strong>المحادثة والنماذج</strong><small>المزوّد، المفتاح والنموذج</small></span></summary>
-          <div class="settings-body">
-            <section>
-              <h4>مزوّد الخدمة</h4>
-              <select id="providerSelect" aria-label="مزوّد الخدمة"><option value="kie">kie.ai</option><option value="openrouter">OpenRouter</option></select>
-              <p class="muted">المفتاح محفوظ على جهازك. تُرسل المحادثة والمرفقات للمزوّد المختار.</p>
-            </section>
-            <section>
-              <h4 id="keyTitle">مفتاح kie.ai</h4>
-              <p id="keyHelp" class="muted"></p>
-              <div class="row"><input id="keyInput" type="password" aria-label="مفتاح المزوّد" autocomplete="off" spellcheck="false" placeholder="الصق المفتاح هنا"><button id="saveKey" class="btn primary">حفظ</button></div>
-              <div class="row"><span id="keyNow" class="muted"></span><button id="checkKey" class="btn ghost">فحص المفتاح</button></div>
-              <p id="keyMsg" class="muted"></p>
-            </section>
-            <section>
-              <h4>النموذج التلقائي</h4>
-              <input id="defaultModelSearch" type="search" dir="auto" placeholder="ابحث عن نموذج" aria-label="ابحث في نماذج المزوّد الحالي" aria-controls="defaultModel">
-              <label for="defaultModel">اختر النموذج التلقائي</label>
-              <select id="defaultModel"></select>
-              <button id="refreshModels" class="btn ghost hidden">تحديث نماذج OpenRouter</button>
-              <p id="catalogMsg" class="muted"></p>
-            </section>
-            <section>
-              <details class="settings-subgroup"><summary>فحص الاتصال والسرعة</summary><div class="settings-body">
-              <p id="diagnoseHelp" class="muted">اختبار قصير مدفوع من رصيد المزوّد، بدون محادثاتك أو ملفاتك.</p>
-              <div class="row"><button id="diagnoseBtn" class="btn ghost">فحص الاتصال والنماذج</button><button id="cancelDiagnosis" class="btn ghost hidden">إلغاء</button></div>
-              <pre id="diagnosisReport" class="diagnosis-report" dir="auto" role="status"></pre>
-              <button id="copyDiagnosis" class="btn ghost hidden">نسخ نتيجة الفحص</button></div></details>
-            </section>
-            <section><button id="forgetKey" class="btn danger wide">مسح المفتاح من هذا الجهاز</button></section>
-          </div>
-        </details>
-        <details class="settings-group" name="settings-sections" data-settings="media">
-          <summary><span><strong>الصور والفيديو</strong><small>المزوّد وموديلات التوليد</small></span></summary>
-          <div class="settings-body">
-            <section>
-              <h4>مزوّد الصور والفيديو</h4>
-              <select id="mediaProvider" aria-label="مزوّد الصور والفيديو"><option value="auto">تلقائي</option><option value="piapi">PiAPI</option><option value="kie">kie.ai</option></select>
-              <p class="muted">مستقل عن المحادثة. التلقائي يفضّل PiAPI إذا حُفظ مفتاحه.</p>
-              <details class="settings-subgroup" name="settings-media"><summary>kie.ai — المفتاح والنماذج</summary><div class="settings-body"><label for="mediaKieKey">مفتاح kie.ai للصور والفيديو</label><input id="mediaKieKey" type="password" dir="ltr" autocomplete="off" placeholder="الصق مفتاح kie.ai هنا">
-              <div class="row"><button id="saveMediaKie" class="btn ghost">حفظ مفتاح kie.ai</button><button id="forgetMediaKie" class="btn ghost">مسح مفتاح kie.ai</button></div>
-              <p id="mediaKieKeyState" class="muted" role="status"></p>
-              <label for="kieImageModel">نموذج الصور · kie.ai</label><select id="kieImageModel"><option value="auto">تلقائي — Nano Banana 2.1</option><option value="nano-banana-2-1">Nano Banana 2.1</option><option value="nano-banana-pro">Nano Banana Pro</option></select>
-              <label for="kieVideoModel">نموذج الفيديو · kie.ai</label><select id="kieVideoModel"><option value="auto">تلقائي — Kling 2.6</option><option value="kling-2.6">Kling 2.6 — نص أو صورة إلى فيديو</option><option value="wan-2.6">Wan 2.6 — صورة إلى فيديو مع صوت</option><option value="seedance-2.5">Seedance 2.5 — يدعم الصورة المرفقة</option></select>
-              <p class="muted">المفتاح مشترك مع محادثة kie.ai. Kling بلا صوت؛ Wan مع صوت.</p>
-              </div></details><details class="settings-subgroup" name="settings-media"><summary>PiAPI — المفتاح والنماذج</summary><div class="settings-body">
-
-              <label for="piapiKey">مفتاح PiAPI</label>
-              <input id="piapiKey" type="password" dir="ltr" autocomplete="off" placeholder="الصق مفتاح PiAPI هنا">
-              <div class="row"><button id="savePiapi" class="btn ghost">حفظ مفتاح PiAPI</button><button id="forgetPiapi" class="btn ghost">مسح مفتاح PiAPI</button></div>
-              <p id="piapiKeyState" class="muted" role="status"></p>
-              <label for="piapiImageModel">نموذج الصور</label><select id="piapiImageModel"></select>
-              <label for="piapiVideoModel">نموذج الفيديو وتحريك الصور</label><select id="piapiVideoModel"></select>
-              <p class="muted">بعد تسجيل الدخول، تُرفع المراجع إلى تخزين نواة AI الخاص تلقائياً. روابط الصور مؤقتة للمزوّد الذي تختاره.</p>
-              <label for="referenceUploadProvider">رفع المراجع بدون تسجيل دخول</label>
-              <select id="referenceUploadProvider"><option value="piapi">PiAPI — من نسخة الكمبيوتر المحلية</option><option value="kie">kie.ai — يعمل أيضاً على الآيفون</option></select>
-              <p class="muted">اختيار kie.ai يرفع الصور إليه ويرسل روابطها إلى PiAPI للتوليد. يحتاج مفتاح kie.ai. Veo 3.1 يقبل حتى 3 مراجع بمقاس 16:9 ومدة 8 ثوانٍ.</p>
-              <p class="muted"><a href="https://app.piapi.ai" target="_blank" rel="noopener noreferrer">حساب PiAPI ↗</a></p></div></details><label for="piapiDuration">مدة الفيديو</label><select id="piapiDuration"><option value="5">5 ثوانٍ</option><option value="10">10 ثوانٍ</option></select>
-              <p class="muted">Framepack مدته 10 ثوانٍ. احفظ الفيديو قبل انتهاء رابطه.</p>
+            <section class="personalization-panel">
+              <p class="muted">تُحفظ على جهازك وتُطبّق مع كل النماذج. يُرسل السياق المناسب للمزوّد.</p>
+              <label for="customInstructions">تعليماتك الخاصة</label>
+              <textarea id="customInstructions" rows="4" maxlength="8000" placeholder="مثلاً: رد باللهجة الكويتية، اختصر، واذكر مصادر الأخبار."></textarea>
+              <label for="personalNotes">معلومات تتذكرها النماذج عنك</label>
+              <textarea id="personalNotes" rows="4" maxlength="12000" placeholder="اكتب معلوماتك وتفضيلاتك هنا، أو قل في المحادثة: تذكر أن…"></textarea>
+              <label class="check-row"><input id="memoryEnabled" type="checkbox" checked> استخدام الذاكرة والربط بين محادثات هذا الجهاز</label>
+              <p class="muted">تعطيل الذاكرة لا يوقف تعليماتك الخاصة.</p>
+              <button id="savePersonalization" class="btn primary">حفظ التعليمات والذاكرة</button>
+              <p id="personalizationMsg" class="muted" role="status"></p>
+              <details class="settings-subgroup"><summary>الاختصارات المحفوظة</summary><div class="settings-body">
+              <p class="muted">أرسل الكلمة وحدها في أي محادثة لتطبيق طلبها.</p>
+              <label for="memoryTrigger">الكلمة أو العبارة</label>
+              <input id="memoryTrigger" type="text" maxlength="80" placeholder="ذهب">
+              <label for="memoryAction">الطلب المرتبط بها</label>
+              <textarea id="memoryAction" rows="3" maxlength="1500" placeholder="ابحث عن آخر أخبار الذهب، ولخّص تأثير الدولار والعوائد مع المصادر."></textarea>
+              <label class="check-row"><input id="memorySearch" type="checkbox" checked> تفعيل البحث عند استخدام الاختصار</label>
+              <div class="row"><button id="saveMemoryRule" class="btn ghost">حفظ الاختصار</button><button id="cancelMemoryEdit" class="btn ghost hidden">إلغاء التعديل</button></div>
+              <p id="memoryRuleMsg" class="muted" role="status"></p>
+              <div id="memoryRules" class="memory-rules"></div>
+              <button id="clearSavedMemory" class="btn danger">مسح الملاحظات والاختصارات</button>
+              <p class="muted">المسح لا يحذف المحادثات.</p></div></details>
             </section>
           </div>
-        </details>
-        <details class="settings-group" name="settings-sections" data-settings="preferences">
-          <summary><span><strong>العرض والصوت</strong><small>حجم الخط وطريقة الإملاء</small></span></summary>
+        </section><section class="settings-group settings-page" data-settings="preferences">
+          <div class="settings-page-heading"><h3>المظهر والصوت</h3><p class="muted">حجم الخط وطريقة الإملاء</p></div>
           <div class="settings-body">
             <section>
               <h4>وضوح النص</h4>
@@ -545,9 +547,8 @@
               <p class="muted">التسجيل يستخدم مزوّدك ويُدرج النص قبل الإرسال. إملاء المتصفح يستخدم خدمة الكلام الخاصة به.</p>
             </section>
           </div>
-        </details>
-        <details class="settings-group" name="settings-sections" data-settings="notifications">
-          <summary><span><strong>الإشعارات والآيفون</strong><small>الإشعارات وتثبيت التطبيق</small></span></summary>
+        </section><section class="settings-group settings-page" data-settings="notifications">
+          <div class="settings-page-heading"><h3>الإشعارات والآيفون</h3><p class="muted">الإشعارات وتثبيت التطبيق</p></div>
           <div class="settings-body">
             <section>
               <label class="check-row"><input type="checkbox" id="completionNotifications"> إشعار عند اكتمال المهمة أو الرد</label>
@@ -558,37 +559,8 @@
               <p class="muted">Safari ← مشاركة ← إضافة إلى الشاشة الرئيسية.</p>
             </section>
           </div>
-        </details>
-        <details class="settings-group" name="settings-sections" data-settings="memory">
-          <summary><span><strong>التعليمات والذاكرة</strong><small>تفضيلاتك وربط المحادثات</small></span></summary>
-          <div class="settings-body">
-            <section class="personalization-panel">
-              <p class="muted">تُحفظ على جهازك وتُطبّق مع كل النماذج. يُرسل السياق المناسب للمزوّد.</p>
-              <label for="customInstructions">تعليماتك الخاصة</label>
-              <textarea id="customInstructions" rows="4" maxlength="8000" placeholder="مثلاً: رد باللهجة الكويتية، اختصر، واذكر مصادر الأخبار."></textarea>
-              <label for="personalNotes">معلومات تتذكرها النماذج عنك</label>
-              <textarea id="personalNotes" rows="4" maxlength="12000" placeholder="اكتب معلوماتك وتفضيلاتك هنا، أو قل في المحادثة: تذكر أن…"></textarea>
-              <label class="check-row"><input id="memoryEnabled" type="checkbox" checked> استخدام الذاكرة والربط بين محادثات هذا الجهاز</label>
-              <p class="muted">تعطيل الذاكرة لا يوقف تعليماتك الخاصة.</p>
-              <button id="savePersonalization" class="btn primary">حفظ التعليمات والذاكرة</button>
-              <p id="personalizationMsg" class="muted" role="status"></p>
-              <details class="settings-subgroup"><summary>الاختصارات المحفوظة</summary><div class="settings-body">
-              <p class="muted">أرسل الكلمة وحدها في أي محادثة لتطبيق طلبها.</p>
-              <label for="memoryTrigger">الكلمة أو العبارة</label>
-              <input id="memoryTrigger" type="text" maxlength="80" placeholder="ذهب">
-              <label for="memoryAction">الطلب المرتبط بها</label>
-              <textarea id="memoryAction" rows="3" maxlength="1500" placeholder="ابحث عن آخر أخبار الذهب، ولخّص تأثير الدولار والعوائد مع المصادر."></textarea>
-              <label class="check-row"><input id="memorySearch" type="checkbox" checked> تفعيل البحث عند استخدام الاختصار</label>
-              <div class="row"><button id="saveMemoryRule" class="btn ghost">حفظ الاختصار</button><button id="cancelMemoryEdit" class="btn ghost hidden">إلغاء التعديل</button></div>
-              <p id="memoryRuleMsg" class="muted" role="status"></p>
-              <div id="memoryRules" class="memory-rules"></div>
-              <button id="clearSavedMemory" class="btn danger">مسح الملاحظات والاختصارات</button>
-              <p class="muted">المسح لا يحذف المحادثات.</p></div></details>
-            </section>
-          </div>
-        </details>
-        <details class="settings-group" name="settings-sections" data-settings="backup">
-          <summary><span><strong>النسخ الاحتياطي</strong><small>تصدير واستيراد المحادثات والمشاريع</small></span></summary>
+        </section><section class="settings-group settings-page" data-settings="backup">
+          <div class="settings-page-heading"><h3>النسخ الاحتياطي</h3><p class="muted">تصدير واستيراد المحادثات والمشاريع</p></div>
           <div class="settings-body">
             <section>
               <h4>نقل المحادثات بين الأجهزة</h4>
@@ -597,7 +569,13 @@
               <p id="backupMsg" class="muted"></p>
             </section>
           </div>
-        </details>
+        </section><div id="settingsLegacyCredentials" class="hidden" hidden aria-hidden="true">
+  <input id="codingKey" type="password" autocomplete="off"><button id="saveCodingKey" type="button">حفظ</button><button id="forgetCodingKey" type="button">مسح</button>
+  <h4 id="keyTitle"></h4><p id="keyHelp"></p><input id="keyInput" type="password" autocomplete="off"><button id="saveKey" type="button">حفظ</button><span id="keyNow"></span><button id="checkKey" type="button">فحص</button><p id="keyMsg"></p><button id="forgetKey" type="button">مسح</button>
+  <input id="defaultModelSearch" type="search" aria-label="بحث قديم في النموذج الافتراضي">
+  <input id="mediaKieKey" type="password" autocomplete="off"><button id="saveMediaKie" type="button">حفظ</button><button id="forgetMediaKie" type="button">مسح</button>
+  <input id="piapiKey" type="password" autocomplete="off"><button id="savePiapi" type="button">حفظ</button><button id="forgetPiapi" type="button">مسح</button>
+</div></div>
       </div>
     </div>
   </div>
@@ -606,7 +584,7 @@
 
   <script src="vendor/marked.js"></script>
   <script src="vendor/purify.js"></script>
-  <script type="module" src="js/app.js?v=57"></script>
+  <script type="module" src="js/app.js?v=58"></script>
   <script type="module" src="js/nav-layout.js?v=50"></script>
 </body>
 </html>

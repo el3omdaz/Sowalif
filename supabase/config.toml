@@ -1,0 +1,5 @@
+project_id = "nawa-ai"
+
+[functions.key-vault]
+verify_jwt = true
+entrypoint = "./functions/key-vault/index.ts"

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
 const storage = new Map([['sc.cloudProfile', '11111111-1111-4111-8111-111111111111'], ['sc.kieKey', '"base-key"']]);
-globalThis.localStorage = { getItem: key => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value) };
+globalThis.localStorage = { getItem: key => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value), removeItem: key => storage.delete(key) };
 globalThis.indexedDB = new IDBFactory(); globalThis.IDBKeyRange = IDBKeyRange;
 const first = await import('../js/db.js?tab-one');
 const second = await import('../js/db.js?tab-two');
@@ -38,7 +38,9 @@ test('cloud accounts keep their local provider keys and memory separate from dev
   assert.equal(other.settings.get('kieKey', ''), '');
   assert.equal(other.settings.get('customInstructions', ''), '');
   assert.equal((await other.listChats()).length, 0);
-  assert.equal(first.settings.get('kieKey', ''), 'account-one-key');
+  assert.equal(first.settings.get('kieKey', ''), '');
+  assert.equal(first.settings.set('kieKey', 'must-not-write-after-profile-switch'), false);
+  assert.equal(storage.get(`sc.user.${first.profileId}.kieKey`), '"account-one-key"');
 });
 
 test('account-switch drafts remain private to their source profile and outside cloud sync', async () => {
@@ -51,4 +53,24 @@ test('account-switch drafts remain private to their source profile and outside c
   assert.deepEqual(await first.readCloudState(), before);
   await second.clearSessionDraft();
   assert.equal(await first.readSessionDraft(), undefined);
+});
+
+test('cloud-vault credentials unlock only in runtime and never enter persistent settings or the cloud chat outbox', async () => {
+  const previous = storage.get('sc.cloudProfile'); storage.set('sc.cloudProfile', first.profileId);
+  const before = await first.readCloudState();
+  assert.equal(first.isCurrentProfile(), true);
+  first.settings.set('codingOpenAIKey', 'legacy-api-key');
+  assert.equal(first.providerKeys.readStored('codingOpenAIKey'), 'legacy-api-key');
+  assert.equal(first.providerKeys.apply('codingOpenAIKey', 'runtime-only-api-key'), true);
+  assert.equal(first.settings.get('codingOpenAIKey', ''), 'runtime-only-api-key');
+  assert.equal(storage.has(`sc.user.${first.profileId}.codingOpenAIKey`), false);
+  assert.equal(first.settings.set('codingOpenAIKey', 'bypass-cloud-save'), false);
+  first.settings.set('keyVaultState', { version: 1, providers: { openai: { revision: 3, deleted: false } } });
+  assert.equal(JSON.stringify([...storage.values()]).includes('runtime-only-api-key'), false);
+  assert.deepEqual(await first.readCloudState(), before);
+  first.providerKeys.clear();
+  assert.equal(first.settings.get('codingOpenAIKey', ''), '');
+  assert.equal(storage.get('sc.kieKey'), '"base-key"');
+  storage.set('sc.cloudProfile', previous);
+  assert.equal(first.isCurrentProfile(), false);
 });

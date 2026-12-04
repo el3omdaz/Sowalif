@@ -1,4 +1,4 @@
-import { readProjectFiles, validProjectPath, projectPathIssue, projectFileBytes, projectFileFromBytes, projectFileSignature, isBinaryProjectFile } from './project.js?v=57';
+import { readProjectFiles, validProjectPath, projectPathIssue, projectFileBytes, projectFileFromBytes, projectFileSignature, isBinaryProjectFile } from './project.js?v=58';
 
 export async function readProjectDirectory(root, { onSkipped = () => {}, onProgress = () => {} } = {}) {
   const items = [];

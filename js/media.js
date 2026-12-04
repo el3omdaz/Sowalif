@@ -1,8 +1,19 @@
-import { settings } from './db.js?v=57';
+import { settings } from './db.js?v=58';
 
-export function mediaProvider() {
-  const choice = settings.get('mediaProvider', 'auto');
+export function mediaProvider(kind) {
+  const choice = ['image', 'video'].includes(kind) ? settings.get(`${kind}Provider`, settings.get('mediaProvider', 'auto')) : settings.get('mediaProvider', 'auto');
   return ['piapi', 'kie'].includes(choice) ? choice : settings.get('piapiKey', '') ? 'piapi' : 'kie';
+}
+export function setMediaProvider(kind, provider) {
+  if (!['image', 'video'].includes(kind) || !['auto', 'kie', 'piapi'].includes(provider)) return false;
+  const other = kind === 'image' ? 'video' : 'image';
+  const previous = { imageProvider: settings.get('imageProvider', settings.get('mediaProvider', 'auto')), videoProvider: settings.get('videoProvider', settings.get('mediaProvider', 'auto')), mediaProvider: settings.get('mediaProvider', 'auto') };
+  const changes = { [`${other}Provider`]: previous[`${other}Provider`], [`${kind}Provider`]: provider, mediaProvider: provider };
+  for (const [key, value] of Object.entries(changes)) if (!settings.set(key, value)) {
+    for (const [restore, saved] of Object.entries(previous)) settings.set(restore, saved);
+    return false;
+  }
+  return true;
 }
 export function kieMediaSpec(kind, prompt, { reference, references = reference ? [reference] : [], aspect = 'auto' } = {}) {
   if (references.length > 1) throw new Error('هذا النموذج يقبل صورة واحدة في نواة AI. لعدة مراجع اختر PiAPI ثم Veo 3.1 العادي.');

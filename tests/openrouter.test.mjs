@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 
 const storage = new Map([['sc.openRouterKey', '"or-test-key"'], ['sc.kieKey', '"kie-test-key"']]);
 globalThis.localStorage = { getItem: (key) => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value) };
-const { runModel, diagnoseModels } = await import('../js/kie.js?v=57');
-const { checkOpenRouterKey, refreshOpenRouterModels } = await import('../js/openrouter.js?v=57');
-const { modelById, modelsFor, OR_DEFAULT_MODEL } = await import('../js/models.js?v=57');
+const { runModel, diagnoseModels } = await import('../js/kie.js?v=58');
+const { checkOpenRouterKey, refreshOpenRouterModels } = await import('../js/openrouter.js?v=58');
+const { modelById, modelsFor, OR_DEFAULT_MODEL } = await import('../js/models.js?v=58');
 const { reasoningLevels } = await import('../js/reasoning.js?v=50');
 const opts = { system: 'Test', messages: [{ role: 'user', text: 'مرحبا' }] };
 const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
@@ -256,7 +256,7 @@ test('diagnostics stays on selected provider', async () => {
 });
 
 test('recorded speech conversion routes directly to OpenRouter with no kie.ai upload', async () => {
-  const { transcribe } = await import('../js/chat.js?v=57');
+  const { transcribe } = await import('../js/chat.js?v=58');
   globalThis.FileReader = class {
     readAsDataURL(blob) {
       blob.arrayBuffer().then((bytes) => { this.result = `data:${blob.type};base64,${Buffer.from(bytes).toString('base64')}`; this.onload(); });

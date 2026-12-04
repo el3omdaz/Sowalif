@@ -1,8 +1,13 @@
 // التخزين على الجهاز: المحادثات والصور في IndexedDB، والإعدادات في localStorage
 export const profileId = (() => { try { return localStorage.getItem('sc.cloudProfile') || ''; } catch { return ''; } })();
+export const isCurrentProfile = () => { try { return (localStorage.getItem('sc.cloudProfile') || '') === profileId; } catch { return false; } };
 const DB_NAME = profileId ? `smart-chat-cloud-${profileId}` : 'smart-chat';
 const personalKeys = new Set(['customInstructions', 'personalNotes', 'memoryEnabled', 'sharedRules', 'cloudSyncState']);
-const accountKeys = new Set([...personalKeys, 'kieKey', 'openRouterKey', 'piapiKey', 'codingOpenAIKey', 'codingAnthropicKey', 'codingGeminiKey']);
+const secretKeys = new Set(['kieKey', 'openRouterKey', 'piapiKey', 'codingOpenAIKey', 'codingAnthropicKey', 'codingGeminiKey']);
+const accountKeys = new Set([...personalKeys, ...secretKeys, 'keyVaultState']);
+const unlockedKeys = new Map();
+const managedKeys = new Set();
+let providerKeysLocked = false;
 let changeListener = () => {};
 export const onLocalChange = listener => { changeListener = listener; };
 const changed = async (id, deleted = false) => { try { await changeListener({ id, deleted }); } catch { /* Local saving remains available offline. */ } };
@@ -179,18 +184,43 @@ export async function blobUrl(id) {
 }
 
 // ---------- الإعدادات ----------
+const settingPath = (key, device = false) => !device && profileId && accountKeys.has(key) ? `sc.user.${profileId}.${key}` : `sc.${key}`;
+const storedSetting = (key, fallback, device = false) => {
+  try { const value = localStorage.getItem(settingPath(key, device)); return value == null ? fallback : JSON.parse(value); } catch { return fallback; }
+};
+// Account-vault plaintext is unlocked in memory only. Legacy local values are
+// available for an explicit import, never silently uploaded with chat sync.
+export const providerKeys = {
+  readStored(key, { device = false } = {}) { return secretKeys.has(key) ? storedSetting(key, '', device) : ''; },
+  unlock() { providerKeysLocked = false; },
+  apply(key, value) {
+    if (!profileId || !secretKeys.has(key) || typeof value !== 'string') return false;
+    unlockedKeys.set(key, value); managedKeys.add(key); providerKeysLocked = false;
+    try { localStorage.removeItem(settingPath(key)); } catch { /* Runtime key remains usable; no new plaintext is persisted. */ }
+    return true;
+  },
+  clear() {
+    unlockedKeys.clear(); providerKeysLocked = Boolean(profileId);
+    for (const key of managedKeys) { try { localStorage.removeItem(settingPath(key)); } catch {} }
+  },
+};
 export const settings = {
   get(k, d) {
+    if (profileId && secretKeys.has(k)) {
+      if (providerKeysLocked || !isCurrentProfile()) return d;
+      if (unlockedKeys.has(k)) return unlockedKeys.get(k);
+    }
     try {
-      const v = localStorage.getItem(profileId && accountKeys.has(k) ? `sc.user.${profileId}.${k}` : `sc.${k}`);
+      const v = localStorage.getItem(settingPath(k));
       return v == null ? d : JSON.parse(v);
     } catch {
       return d;
     }
   },
   set(k, v) {
+    if (profileId && secretKeys.has(k) && (managedKeys.has(k) || providerKeysLocked || !isCurrentProfile())) return false;
     try {
-      localStorage.setItem(profileId && accountKeys.has(k) ? `sc.user.${profileId}.${k}` : `sc.${k}`, JSON.stringify(v));
+      localStorage.setItem(settingPath(k), JSON.stringify(v));
       if (personalKeys.has(k) && k !== 'cloudSyncState') changed('@memory');
       return true;
     } catch {
@@ -237,7 +267,7 @@ export async function importDeviceData() {
       for (const id of blobIds(chat)) { const blob = await read('blobs', id); if (blob instanceof Blob) await tx('blobs', 'readwrite', store => store.put(blob, id)); }
       await saveChat(chat, false, false); count++;
     }
-    const { mergePersonalization } = await import('./memory.js?v=57');
+    const { mergePersonalization } = await import('./memory.js?v=58');
     const readOld = (key, fallback) => { try { return JSON.parse(localStorage.getItem('sc.' + key)) ?? fallback; } catch { return fallback; } };
     mergePersonalization({ instructions: readOld('customInstructions', ''), notes: readOld('personalNotes', ''), enabled: readOld('memoryEnabled', true), rules: readOld('sharedRules', []) });
     return count;
@@ -254,7 +284,7 @@ const toB64 = (blob) =>
   });
 
 export async function exportAll() {
-  const { readPersonalization } = await import('./memory.js?v=57');
+  const { readPersonalization } = await import('./memory.js?v=58');
   const chats = await tx('chats', 'readonly', (s) => s.getAll());
   const blobs = {};
   for (const c of chats) for (const id of blobIds(c)) {
@@ -281,7 +311,7 @@ export async function importAll(file) {
     }
   }
   if (data.personalization) {
-    const { mergePersonalization } = await import('./memory.js?v=57');
+    const { mergePersonalization } = await import('./memory.js?v=58');
     mergePersonalization(data.personalization);
   }
   return n;

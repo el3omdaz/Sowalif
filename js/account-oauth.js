@@ -1,4 +1,4 @@
-import { CONNECTED_SCOPES } from './connected-accounts.js?v=57';
+import { CONNECTED_SCOPES } from './connected-accounts.js?v=58';
 
 const MICROSOFT = 'https://login.microsoftonline.com/common/oauth2/v2.0';
 const encodeBase64Url = bytes => btoa(String.fromCharCode(...bytes)).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');

@@ -1,30 +1,33 @@
 // واجهة «المحادثة الذكية» — كل شيء يشتغل في المتصفح، والمحادثات محفوظة على هذا الجهاز
-import * as db from './db.js?v=57';
+import * as db from './db.js?v=58';
 import { fitViewport } from './viewport.js?v=50';
-import { MODELS, DEFAULT_MODEL, modelById, OR_DEFAULT_MODEL, OR_AUDIO_MODEL, modelsFor, providerOf } from './models.js?v=57';
-import { checkOpenRouterKey, refreshOpenRouterModels } from './openrouter.js?v=57';
-import { respond, resumeMedia, transcribe, makeAttachment, researchWeb } from './chat.js?v=57';
-import { mediaIntent, IMAGE_MODELS, VIDEO_MODELS } from './piapi.js?v=57';
-import { mediaProvider } from './media.js?v=57';
-import { credits, CREDIT_USD, diagnoseModels, runModel } from './kie.js?v=57';
-import { readPersonalization, savePersonalization, saveRule, removeRule, clearSavedMemory } from './memory.js?v=57';
-import { prepareMediaPush, enableCompletionNotifications, disableMediaPush } from './media-push.js?v=57';
-import { applyProjectProposal, mergeProjectFiles, projectPreview, compressProjectZip, readProjectFiles, projectFileBytes, projectFileSignature, isBinaryProjectFile } from './project.js?v=57';
-import { prepareProjectPush, pushProject } from './project-github.js?v=57';
-import { readProjectDirectory, writeProjectDirectory } from './project-folder.js?v=57';
-import { localStatus, localAgentOrigin, projectAutoApprove, setProjectAutoApprove, agentCredentials, respondLocal, collectAgentRun, answerAgent, recoverLocalProject, agentArtifactUrl, linkAgentDirectory, agentGit, localProjectId, agentComparisonApi, agentExecution, saveAgentExecution, agentWorkApi, answerStopTask } from './local-agent.js?v=57';
-import { cloud, cloudConfirmationUrl, initCloud, cloudUser, syncCloud, hydrateCloudChat, memoryConflict, resolveMemoryConflict } from './cloud.js?v=57';
+import { MODELS, DEFAULT_MODEL, modelById, OR_DEFAULT_MODEL, OR_AUDIO_MODEL, modelsFor, providerOf } from './models.js?v=58';
+import { checkOpenRouterKey, refreshOpenRouterModels } from './openrouter.js?v=58';
+import { respond, resumeMedia, transcribe, makeAttachment, researchWeb } from './chat.js?v=58';
+import { mediaIntent, IMAGE_MODELS, VIDEO_MODELS } from './piapi.js?v=58';
+import { mediaProvider, setMediaProvider } from './media.js?v=58';
+import { credits, CREDIT_USD, diagnoseModels, runModel } from './kie.js?v=58';
+import { readPersonalization, savePersonalization, saveRule, removeRule, clearSavedMemory } from './memory.js?v=58';
+import { prepareMediaPush, enableCompletionNotifications, disableMediaPush } from './media-push.js?v=58';
+import { applyProjectProposal, mergeProjectFiles, projectPreview, compressProjectZip, readProjectFiles, projectFileBytes, projectFileSignature, isBinaryProjectFile } from './project.js?v=58';
+import { prepareProjectPush, pushProject } from './project-github.js?v=58';
+import { readProjectDirectory, writeProjectDirectory } from './project-folder.js?v=58';
+import { localStatus, localAgentOrigin, projectAutoApprove, setProjectAutoApprove, agentCredentials, respondLocal, collectAgentRun, answerAgent, recoverLocalProject, agentArtifactUrl, linkAgentDirectory, agentGit, localProjectId, agentComparisonApi, agentExecution, saveAgentExecution, agentWorkApi, answerStopTask } from './local-agent.js?v=58';
+import { cloud, cloudConfirmationUrl, initCloud, cloudUser, syncCloud, hydrateCloudChat, memoryConflict, resolveMemoryConflict, keyVault } from './cloud.js?v=58';
 import { planImage } from './image-plan.js?v=50';
-import { initOrganizer } from './organizer.js?v=57';
+import { initOrganizer } from './organizer.js?v=58';
 import { recommendModel } from './model-recommendation.js?v=50';
 import { reasoningLevels } from './reasoning.js?v=50';
-import { initMarket } from './market.js?v=57';
+import { initMarket } from './market.js?v=58';
 import { CODING_ENGINES, CODING_PROVIDERS, codingEngineById, codingEngineName, codingModelConfig } from './agent-engines.js?v=51';
 import { requestText } from './text-dialog.js?v=50';
-import { planFileSearch as planLocalFileSearch } from './file-search-ai.js?v=57';
-import { initProjectComparison } from './project-comparison.js?v=57';
-import { initWorkRunner } from './work-runner.js?v=57';
-import { initWorkspaceTools } from './workspace-tools.js?v=57';
+import { planFileSearch as planLocalFileSearch } from './file-search-ai.js?v=58';
+import { initProjectComparison } from './project-comparison.js?v=58';
+import { initWorkRunner } from './work-runner.js?v=58';
+import { initWorkspaceTools } from './workspace-tools.js?v=58';
+import { initSettingsNavigation } from './settings-navigation.js?v=58';
+import { initProviderSettings } from './settings-providers.js?v=58';
+import { initSettingsModels } from './settings-models.js?v=58';
 
 const $ = (s) => document.querySelector(s);
 // Optional controls may be absent when the HTML and JS come from different cached versions.
@@ -48,7 +51,7 @@ async function notifyCompletion(chat, reply) {
     const registration = await navigator.serviceWorker.getRegistration();
     await registration?.showNotification('نواة AI', {
       body: reply.mediaTask ? 'اكتملت مهمة التوليد.' : 'رد المحادثة جاهز.',
-      icon: new URL('icon-192.png?v=57', registration.scope).href,
+      icon: new URL('icon-192.png?v=58', registration.scope).href,
       tag: `${chat.id}-${reply.at}`,
       data: { chatId: chat.id },
     });
@@ -72,7 +75,7 @@ const S = {
   chats: [],
   attachments: [], // { id, name, kind, preview, meta, loading }
   search: db.settings.get('search', false),
-  reasoning: 'max',
+  reasoning: db.settings.get('defaultReasoning', 'max'),
   execute: false,
   imageMode: false,
   videoMode: false,
@@ -121,7 +124,7 @@ async function boot() {
     return;
   } else if (localCoding && (!localAgentOrigin() || !agentCredentials().key)) {
     openSettings('agent'); toast('اربط محرك البرمجة عشان تبدأ', 4000);
-  } else if (mediaKind && !db.settings.get(mediaProvider() === 'kie' ? 'kieKey' : 'piapiKey', '')) {
+  } else if (mediaKind && !db.settings.get(mediaProvider(mediaKind) === 'kie' ? 'kieKey' : 'piapiKey', '')) {
     openSettings('media');
   } else if (!localCoding && !mediaKind && !db.settings.get(keySetting(S.provider), '')) {
     openSettings('models'); toast(`أضف مفتاح ${S.provider === 'openrouter' ? 'OpenRouter' : 'kie.ai'} عشان تبدأ`, 4000);
@@ -155,7 +158,7 @@ function renderModelName() {
   const m = modelOf(S.model);
   const kind = selectedMediaKind();
   if (kind) {
-    const provider = mediaProvider();
+    const provider = mediaProvider(kind);
     const key = mediaModelKey(kind, provider);
     const selected = [...$(`#${key}`).options].find(option => option.value === db.settings.get(key, 'auto'));
     $('#modelName').textContent = selected?.value === 'auto' ? 'تلقائي' : selected?.textContent || 'اختر النموذج';
@@ -479,7 +482,7 @@ async function downloadAttachment(file, button) {
     let blob, name = file.originalName || file.name || 'attachment';
     if (file.localFile && !file.localText) blob = await db.getBlob(file.localFile);
     if (!(blob instanceof Blob) && file.originalStoragePath) {
-      const { resolveAttachmentOriginal } = await import('./cloud.js?v=57');
+      const { resolveAttachmentOriginal } = await import('./cloud.js?v=58');
       blob = await resolveAttachmentOriginal(file, { onProgress: text => toast(text) });
     }
     if (!(blob instanceof Blob) && file.kind === 'image' && file.blob) blob = await db.getBlob(file.blob);
@@ -665,7 +668,7 @@ function openModels() {
   const query = $('#modelSearch').value.trim().toLowerCase();
   const kind = selectedMediaKind();
   const visibility = $('#modelVisibility');
-  $('#modelFilters').classList.toggle('hidden', Boolean(kind));
+  $('#modelFilters').classList.remove('hidden');
   visibility.textContent = editingModelVisibility ? 'تم' : 'تخصيص القائمة';
   visibility.setAttribute('aria-pressed', String(editingModelVisibility));
   $('#modelFavorites').setAttribute('aria-pressed', String(!editingModelVisibility && !showingAllModels && !query));
@@ -674,18 +677,25 @@ function openModels() {
   $('#modelMediaOptions').classList.toggle('hidden', !kind);
   $('#modelSheet').classList.remove('hidden');
   if (kind) {
-    const provider = mediaProvider();
+    const provider = mediaProvider(kind);
     const key = mediaModelKey(kind, provider);
     const selected = db.settings.get(key, 'auto');
-    $('#modelMediaProvider').value = db.settings.get('mediaProvider', 'auto');
+    $('#modelMediaProvider').value = db.settings.get(`${kind}Provider`, db.settings.get('mediaProvider', 'auto'));
     const hasKey = db.settings.get(provider === 'kie' ? 'kieKey' : 'piapiKey', '');
     $('#modelMediaHint').textContent = hasKey
       ? `النماذج المتاحة عبر ${mediaProviderName(provider)}`
       : `أضف مفتاح ${mediaProviderName(provider)} من إعدادات الصور والفيديو لاستخدام نماذجه.`;
-    $('#modelList').innerHTML = [...$(`#${key}`).options]
-      .filter(option => !query || option.textContent.toLowerCase().includes(query) || option.value.toLowerCase().includes(query))
-      .map(option => `<button type="button" class="model${option.value === selected ? ' active' : ''}" data-id="${esc(option.value)}" aria-pressed="${option.value === selected}">${esc(option.textContent)}</button>`)
-      .join('') || '<p class="muted">ما لقيت نموذج بهذا الاسم.</p>';
+    const suffix = kind === 'video' ? 'VideoModels' : 'ImageModels';
+    const hidden = new Set(db.settings.get(`hidden${suffix}`, []) || []), favorites = new Set(db.settings.get(`favorite${suffix}`, []) || []);
+    const options = [...$(`#${key}`).options];
+    const fallback = options.some(option => option.value === selected) ? selected : options[0]?.value;
+    const favoriteView = !showingAllModels && !query, hasFavorites = options.some(option => favorites.has(`${provider}:${option.value}`));
+    const matches = options.filter(option => !query || option.textContent.toLowerCase().includes(query) || option.value.toLowerCase().includes(query));
+    if (editingModelVisibility) {
+      $('#modelList').innerHTML = matches.map(option => `<label class="model model-visibility-row"><input type="checkbox" data-model-visibility="${esc(`${provider}:${option.value}`)}"${hidden.has(`${provider}:${option.value}`) ? '' : ' checked'}> <span>${esc(option.textContent)}</span></label>`).join('');
+    } else $('#modelList').innerHTML = matches.filter(option => !hidden.has(`${provider}:${option.value}`) && (!favoriteView || (hasFavorites ? favorites.has(`${provider}:${option.value}`) : option.value === fallback)))
+      .map(option => `<div class="model-choice"><button type="button" class="model${option.value === selected ? ' active' : ''}" data-id="${esc(option.value)}" aria-pressed="${option.value === selected}">${esc(option.textContent)}</button><button type="button" class="btn ghost" data-favorite="${esc(`${provider}:${option.value}`)}" aria-pressed="${favorites.has(`${provider}:${option.value}`)}" aria-label="المفضلة: ${esc(option.textContent)}">${favorites.has(`${provider}:${option.value}`) ? '★' : '☆'}</button></div>`)
+      .join('') || '<p class="muted">افتح «كل النماذج» أو «تخصيص القائمة» لإظهار النماذج.</p>';
     return;
   }
   const hidden = new Set(db.settings.get('hiddenChatModels', []) || []);
@@ -722,7 +732,7 @@ function openModels() {
 $('#modelBtn').onclick = () => {
   if (S.controller) return toast('انتظر انتهاء الطلب قبل تغيير النموذج.');
   editingModelVisibility = false;
-  showingAllModels = false;
+  showingAllModels = db.settings.get('favoriteModelsOnly', true) === false;
   $('#modelSearch').value = '';
   openModels();
 };
@@ -744,16 +754,19 @@ $('#modelList').addEventListener('change', event => {
   const field = event.target;
   const id = field.dataset.modelVisibility;
   if (!editingModelVisibility || !id) return;
-  const hidden = new Set(db.settings.get('hiddenChatModels', []) || []);
+  const kind = selectedMediaKind(), setting = kind ? `hidden${kind === 'video' ? 'Video' : 'Image'}Models` : 'hiddenChatModels';
+  const hidden = new Set(db.settings.get(setting, []) || []);
   if (field.checked) hidden.delete(id);
   else hidden.add(id);
-  if (!db.settings.set('hiddenChatModels', [...hidden])) {
+  if (!db.settings.set(setting, [...hidden])) {
     field.checked = !field.checked;
     toast('تعذّر حفظ تخصيص القائمة.');
   }
 });
 $('#modelMediaProvider').onchange = (event) => {
-  if (S.controller || !db.settings.set('mediaProvider', event.target.value)) {
+  const kind = selectedMediaKind();
+  const saved = !S.controller && (typeof setMediaProvider === 'function' ? setMediaProvider(kind, event.target.value) : db.settings.set('mediaProvider', event.target.value));
+  if (!saved) {
     toast('تعذّر تغيير مزوّد الوسائط الآن.');
   }
   renderModelName();
@@ -763,10 +776,11 @@ $('#modelList').addEventListener('click', (e) => {
   const favorite = e.target.closest('[data-favorite]');
   if (favorite?.dataset.favorite) {
     const id = favorite.dataset.favorite;
-    const favorites = new Set(db.settings.get('favoriteChatModels', []) || []);
+    const kind = selectedMediaKind(), setting = kind ? `favorite${kind === 'video' ? 'Video' : 'Image'}Models` : 'favoriteChatModels';
+    const favorites = new Set(db.settings.get(setting, []) || []);
     if (favorites.has(id)) favorites.delete(id);
     else favorites.add(id);
-    if (!db.settings.set('favoriteChatModels', [...favorites])) return toast('تعذّر حفظ المفضلة.');
+    if (!db.settings.set(setting, [...favorites])) return toast('تعذّر حفظ المفضلة.');
     openModels();
     return;
   }
@@ -774,7 +788,7 @@ $('#modelList').addEventListener('click', (e) => {
   if (!b || S.controller) return;
   const kind = selectedMediaKind();
   if (kind) {
-    if (!db.settings.set(mediaModelKey(kind, mediaProvider()), b.dataset.id)) return toast('تعذّر حفظ النموذج.');
+    if (!db.settings.set(mediaModelKey(kind, mediaProvider(kind)), b.dataset.id)) return toast('تعذّر حفظ النموذج.');
   } else {
     S.model = b.dataset.id;
   }
@@ -1155,7 +1169,7 @@ async function send() {
   const localExecution = S.mode === 'chat' && S.execute && !S.imageMode && !S.videoMode;
   const mediaKind = !localExecution && !extracting && (isMediaWorkspace() ? S.mode : S.mode === 'chat' && (S.videoMode ? 'video' : S.imageMode ? 'image' : mediaIntent(text)));
   if (mediaKind && !text) return toast('اكتب وصف الصورة أو الفيديو');
-  const mediaKey = mediaProvider() === 'kie' ? 'kieKey' : 'piapiKey';
+  const mediaKey = mediaProvider(mediaKind) === 'kie' ? 'kieKey' : 'piapiKey';
   if (mediaKind && !db.settings.get(mediaKey, '')) {
     openSettings('media');
     return toast('أضف مفتاح مزوّد الصور والفيديو المحدد في الإعدادات');
@@ -1261,6 +1275,7 @@ async function reloadAfterAccountChange(changeProfile) {
   input.readOnly = true;
   try {
     await saveAccountDraft();
+    if (typeof keyVault !== 'undefined') keyVault.clearUnlocked();
     changeProfile();
     location.reload();
   } finally { projectSaving = false; input.readOnly = readOnly; }
@@ -1417,6 +1432,8 @@ function renderCodingSetup() {
   provider.value = config.provider;
   provider.disabled = spec.providers.length < 2;
   $('#codingModel').value = config.model;
+  if ($('#settingsCodingModelSummary')) $('#settingsCodingModelSummary').textContent = config.model || 'تلقائي · حسب المحرك والمزوّد';
+  for (const button of document.querySelectorAll('[data-settings-engine]')) button.setAttribute('aria-pressed', String(button.dataset.settingsEngine === config.engine));
   $('#codingModel').placeholder = codingModelConfig(spec, config.provider).defaultModel || 'اتركه فارغاً للاختيار التلقائي';
   $('#codingBudget').value = db.settings.get('codingBudget', 2);
   $('#codingBudgetFields').classList.toggle('hidden', config.engine !== 'claude');
@@ -1494,10 +1511,9 @@ $('#saveCodingKey').onclick = () => {
   const config = agentCredentials();
   const key = $('#codingKey').value.trim();
   if (!key) return toast('الصق مفتاح API أولاً');
-  if (!db.settings.set(config.keyName, key)) return toast('تعذّر حفظ المفتاح');
-  $('#codingKey').value = ''; renderCodingSetup(); void refreshCodingStatus(); toast('تم حفظ مفتاح المحرك على هذا المتصفح');
+  return saveLegacyProviderKey(config.provider, key, () => { $('#codingKey').value = ''; renderCodingSetup(); void refreshCodingStatus(); });
 };
-$('#forgetCodingKey').onclick = () => { db.settings.set(agentCredentials().keyName, ''); $('#codingKey').value = ''; renderCodingSetup(); };
+$('#forgetCodingKey').onclick = () => saveLegacyProviderKey(agentCredentials().provider, '', () => { $('#codingKey').value = ''; renderCodingSetup(); });
 $('#codingModel').onchange = (e) => {
   const config = agentCredentials();
   db.settings.set(config.modelSetting || codingModelConfig(config.engine, config.provider).modelSetting, e.target.value.trim());
@@ -2581,7 +2597,45 @@ function renderDefaultModels() {
 
 $('#defaultModelSearch').addEventListener('input', renderDefaultModels);
 
+let settingsNavigation, providerSettings, settingsModelsUI;
+function settingsMediaKind() { return settingsModelsUI?.getKind() === 'video' ? 'video' : 'image'; }
+function refreshSettingsMedia() {
+  const kind = settingsMediaKind(), provider = mediaProvider(kind);
+  const field = $('#mediaProvider');
+  if (field) field.value = db.settings.get(`${kind}Provider`, db.settings.get('mediaProvider', 'auto'));
+  for (const panel of document.querySelectorAll('[data-settings-media-provider]')) panel.hidden = panel.dataset.settingsMediaProvider !== provider;
+  for (const [id, key, label] of [['mediaKieKeyState', 'kieKey', 'kie.ai'], ['piapiKeyState', 'piapiKey', 'PiAPI'], ['videoKieKeyState', 'kieKey', 'kie.ai'], ['videoPiapiKeyState', 'piapiKey', 'PiAPI']]) {
+    if ($(`#${id}`)) $(`#${id}`).textContent = db.settings.get(key, '') ? `مفتاح ${label} متاح · إدارته من مفاتيح الخدمات` : `أضف مفتاح ${label} من مفاتيح الخدمات`;
+  }
+}
+function ensureSettingsUI() {
+  if (typeof initSettingsNavigation !== 'function') return;
+  settingsModelsUI ||= initSettingsModels({ settings: db.settings, isBusy: () => Boolean(S.controller),
+    getCatalog: kind => {
+      if (kind === 'chat') return modelsFor(S.provider);
+      const provider = mediaProvider(kind), select = $(`#${mediaModelKey(kind, provider)}`);
+      return [...(select?.options || [])].map(option => ({ id: `${provider}:${option.value}`, value: option.value, name: option.textContent, maker: mediaProviderName(provider) }));
+    },
+    getDefault: kind => kind === 'chat' ? S.defaultModel : `${mediaProvider(kind)}:${db.settings.get(mediaModelKey(kind, mediaProvider(kind)), 'auto')}`,
+    setDefault: (kind, model) => {
+      const select = kind === 'chat' ? $('#defaultModel') : $(`#${mediaModelKey(kind, mediaProvider(kind))}`);
+      select.value = kind === 'chat' ? model.id : model.value; select.onchange?.({ target: select });
+    },
+    onChanged: () => { S.reasoning = db.settings.get('defaultReasoning', 'max'); syncReasoning(); if (!$('#modelSheet').classList.contains('hidden')) openModels(); },
+  });
+  settingsNavigation ||= initSettingsNavigation({
+    onPage: page => { if (page !== 'keys') providerSettings?.clear(); if (page === 'agent') { renderCodingSetup(); void refreshCodingStatus(); } },
+    onModelTab: kind => { settingsModelsUI.setTab(kind); refreshSettingsMedia(); },
+  });
+  if (typeof keyVault !== 'undefined') providerSettings ||= initProviderSettings({ settings: db.settings, vault: keyVault,
+    canWrite: () => !S.controller && !cloudAuthBusy,
+    openAccount: () => openSettings('cloud'),
+    onChanged: () => { renderCodingSetup(); renderModelName(); refreshSettingsMedia(); settingsModelsUI.render(); },
+  });
+  providerSettings?.refresh(); settingsModelsUI.render(); refreshSettingsMedia();
+}
 function openSettings(group) {
+  ensureSettingsUI();
   renderCodingSetup();
   if (group === 'agent') void refreshCodingStatus();
   const sheet = $('#settingsSheet');
@@ -2601,6 +2655,10 @@ function openSettings(group) {
   loadPersonalSettings();
   closeSide();
   sheet.classList.remove('hidden');
+  if (settingsNavigation) {
+    settingsNavigation.open(typeof group === 'string' ? group : undefined);
+    if (group === 'media') settingsNavigation.setModelTab(selectedMediaKind() || 'image');
+  }
   const isOR = S.provider === 'openrouter';
   const k = db.settings.get(keySetting(S.provider), '');
   $('#providerSelect').value = S.provider;
@@ -2613,35 +2671,54 @@ function openSettings(group) {
   $('#keyNow').textContent = k ? `المفتاح الحالي: ${mask(k)}` : 'لا يوجد مفتاح';
   $('#speechMode').value = db.settings.get('speechMode', 'record');
   renderDefaultModels();
+  settingsModelsUI?.render(); refreshSettingsMedia();
 }
 $('#openSettings').onclick = openSettings;
+function saveLegacyProviderKey(provider, value, onSaved) {
+  if (typeof keyVault !== 'undefined') return (value ? keyVault.save(provider, value) : keyVault.remove(provider))
+    .then(() => { onSaved(); providerSettings?.refresh(); }).catch(error => toast(error.message));
+  const key = { kie: 'kieKey', openrouter: 'openRouterKey', piapi: 'piapiKey', openai: 'codingOpenAIKey', anthropic: 'codingAnthropicKey', google: 'codingGeminiKey' }[provider];
+  if (!key || !db.settings.set(key, value)) return toast('تعذّر حفظ المفتاح');
+  onSaved();
+}
+document.querySelectorAll('[data-settings-manage-key]').forEach(button => button.addEventListener('click', () => {
+  const choice = button.dataset.settingsManageKey;
+  const provider = choice === 'chat' ? S.provider : choice === 'agent' ? agentCredentials().provider : choice === 'media' ? mediaProvider(settingsMediaKind()) : choice;
+  openSettings('keys'); providerSettings?.open(provider);
+}));
+document.querySelectorAll('[data-settings-engine]').forEach(button => button.addEventListener('click', () => {
+  const select = $('#codingEngine'); select.value = button.dataset.settingsEngine;
+  select.onchange?.({ target: select }); renderCodingSetup();
+}));
+$('#settingsCheckRuntime')?.addEventListener('click', () => void connectCodingEngine());
+$('#settingsOpenProjectTools')?.addEventListener('click', () => {
+  if (S.mode !== 'work') return toast('افتح مشروعًا من قسم الشغل للوصول إلى أدواته.');
+  $('#settingsSheet').classList.add('hidden'); $('#openWorkTools').onclick();
+});
 function saveMediaPreference(event) {
   const field = event.target;
-  if (S.controller || !db.settings.set(field.id, field.value)) {
+  const save = () => field.id === 'mediaProvider' && typeof setMediaProvider === 'function' ? setMediaProvider(settingsMediaKind(), field.value) : db.settings.set(field.id, field.value);
+  if (S.controller || !save()) {
     field.value = db.settings.get(field.id, field.id === 'piapiDuration' ? 5 : 'auto');
     return toast('تعذّر حفظ إعداد الوسائط الآن.');
   }
   renderModelName();
+  refreshSettingsMedia(); settingsModelsUI?.render();
 }
 $('#mediaProvider').onchange = saveMediaPreference;
 $('#saveMediaKie').onclick = () => {
   const key = $('#mediaKieKey').value.trim();
   if (!key) return toast('الصق مفتاح kie.ai أولاً');
-  if (!db.settings.set('kieKey', key)) return toast('تعذّر حفظ المفتاح');
-  $('#mediaKieKey').value = '';
-  openSettings();
+  return saveLegacyProviderKey('kie', key, () => { $('#mediaKieKey').value = ''; openSettings(); });
 };
-$('#forgetMediaKie').onclick = () => { db.settings.set('kieKey', ''); $('#mediaKieKey').value = ''; openSettings(); };
+$('#forgetMediaKie').onclick = () => saveLegacyProviderKey('kie', '', () => { $('#mediaKieKey').value = ''; openSettings(); });
 for (const id of ['kieImageModel', 'kieVideoModel']) $(`#${id}`).onchange = saveMediaPreference;
 $('#savePiapi').onclick = () => {
   const key = $('#piapiKey').value.trim();
   if (!key) return toast('الصق مفتاح PiAPI أولاً');
-  if (!db.settings.set('piapiKey', key)) return toast('تعذّر حفظ المفتاح على هذا الجهاز');
-  $('#piapiKey').value = '';
-  openSettings();
-  toast('تم حفظ مفتاح PiAPI');
+  return saveLegacyProviderKey('piapi', key, () => { $('#piapiKey').value = ''; openSettings(); });
 };
-$('#forgetPiapi').onclick = () => { db.settings.set('piapiKey', ''); $('#piapiKey').value = ''; openSettings(); };
+$('#forgetPiapi').onclick = () => saveLegacyProviderKey('piapi', '', () => { $('#piapiKey').value = ''; openSettings(); });
 for (const id of ['piapiImageModel', 'piapiVideoModel', 'piapiDuration', 'referenceUploadProvider']) $(`#${id}`).onchange = saveMediaPreference;
 
 $('#completionNotifications').onchange = async (e) => {
@@ -2731,10 +2808,7 @@ $('#copyDiagnosis').onclick = async () => { await copy($('#diagnosisReport').tex
 $('#saveKey').onclick = () => {
   const k = $('#keyInput').value.trim();
   if (!k) return;
-  db.settings.set(keySetting(S.provider), k);
-  $('#keyInput').value = '';
-  openSettings();
-  $('#checkKey').click();
+  return saveLegacyProviderKey(S.provider, k, () => { $('#keyInput').value = ''; openSettings(); $('#checkKey').click(); });
 };
 $('#checkKey').onclick = async () => {
   const provider = S.provider;
@@ -2794,8 +2868,7 @@ $('#importInput').onchange = async (e) => {
 };
 $('#forgetKey').onclick = () => {
   if (!confirm('تمسح المفتاح من هذا الجهاز؟ المحادثات تبقى.')) return;
-  db.settings.set(keySetting(S.provider), '');
-  openSettings();
+  return saveLegacyProviderKey(S.provider, '', () => openSettings());
 };
 
 // ---------- التطبيق على الآيفون ----------

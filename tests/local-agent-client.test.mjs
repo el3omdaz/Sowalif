@@ -5,7 +5,7 @@ import vm from 'node:vm';
 import { mkdtemp, readFile, writeFile, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
-import { mergeProjectFiles, projectFileSignature, isBinaryProjectFile, validProjectPath } from '../js/project.js?v=57';
+import { mergeProjectFiles, projectFileSignature, isBinaryProjectFile, validProjectPath } from '../js/project.js?v=58';
 import { createLocalServer } from '../server/local-agent/server.mjs';
 import { codingModelConfig } from '../js/agent-engines.js?v=51';
 

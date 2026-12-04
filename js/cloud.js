@@ -1,15 +1,17 @@
 import { createClient } from '../vendor/supabase.js?v=20';
 import { CLOUD } from './cloud-config.js?v=50';
-import * as db from './db.js?v=57';
-import { readPersonalization } from './memory.js?v=57';
+import * as db from './db.js?v=58';
+import { readPersonalization } from './memory.js?v=58';
 import { cloudChat, cloudMemory } from './cloud-payload.js?v=50';
-import { createAttachmentStorage } from './cloud-attachments.js?v=57';
+import { createAttachmentStorage } from './cloud-attachments.js?v=58';
+import { createKeyVault } from './key-vault.js?v=58';
 
 export const cloudConfirmationUrl = () => new URL('?confirm=1', CLOUD.siteUrl).href;
 
 export const cloud = createClient(CLOUD.url, CLOUD.publishableKey, { auth: { storageKey: 'sowalif-auth-v1', detectSessionInUrl: false }, global: {
   fetch: (url, options = {}) => fetch(url, { ...options, signal: options.signal ? AbortSignal.any([options.signal, AbortSignal.timeout(30_000)]) : AbortSignal.timeout(30_000) }),
 } });
+export const keyVault = createKeyVault({ cloud, db });
 const originalStorage = createAttachmentStorage({ cloud, db, config: CLOUD });
 export const resolveAttachmentOriginal = (file, options) => originalStorage.resolveAttachmentOriginal(file, options);
 let state = db.settings.get('cloudSyncState', { versions: {}, dirty: {} });
@@ -157,7 +159,7 @@ export async function syncCloud() {
       await db.recordCloudVersion(id, row.revision, undefined, id === '@memory' ? JSON.stringify(cloudMemory(row.payload)) : undefined);
       await loadState(); persist(); refreshed = true;
     }
-    onStatus(state.memoryConflict ? 'يوجد تعارض في التعليمات؛ اختر النسخة المطلوبة أدناه.' : conflict ? 'حُفظت النسخ المتعارضة دون فقدان التعديلات. جاري استكمال المزامنة.' : Object.keys(state.dirty).length ? 'بعض التغييرات بانتظار المزامنة.' : '✓ تمت المزامنة · الملفات خاصة والمفاتيح تبقى على جهازك');
+    onStatus(state.memoryConflict ? 'يوجد تعارض في التعليمات؛ اختر النسخة المطلوبة أدناه.' : conflict ? 'حُفظت النسخ المتعارضة دون فقدان التعديلات. جاري استكمال المزامنة.' : Object.keys(state.dirty).length ? 'بعض التغييرات بانتظار المزامنة.' : '✓ تمت مزامنة المحادثات والملفات الخاصة');
     if (refreshed) await onRefresh();
   } catch (error) { onStatus('المزامنة متوقفة؛ بيانات الجهاز محفوظة. ' + (error.message || 'تحقق من الاتصال')); }
   finally { busy = false; }
@@ -180,8 +182,9 @@ export async function resolveMemoryConflict(choice) {
 export async function initCloud({ status, refresh, idle } = {}) {
   onStatus = status || onStatus; onRefresh = refresh || onRefresh; canApply = idle || canApply;
   db.onLocalChange(mark);
+  const vaultReady = keyVault.start();
   const user = await cloudUser();
-  if (!user || db.profileId !== user.id) return user;
+  if (!user || db.profileId !== user.id) { await vaultReady; return user; }
   await loadState();
   // Recover a lost queue without treating unknown versions as permission to overwrite remote data.
   // Chat changes and their outbox entries share one IndexedDB transaction.
@@ -194,6 +197,6 @@ export async function initCloud({ status, refresh, idle } = {}) {
   setInterval(() => { if (document.visibilityState === 'visible') void syncCloud(); }, 60_000);
   window.addEventListener('online', () => void syncCloud());
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') void syncCloud(); });
-  await syncCloud();
+  await Promise.all([syncCloud(), vaultReady]);
   return user;
 }

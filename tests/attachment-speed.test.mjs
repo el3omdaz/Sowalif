@@ -5,10 +5,10 @@ import { IDBFactory, IDBObjectStore } from 'fake-indexeddb';
 globalThis.indexedDB = new IDBFactory();
 const storage = new Map([['sc.openRouterKey', '"mock-key"'], ['sc.memoryEnabled', 'false']]);
 globalThis.localStorage = { getItem: key => storage.get(key) ?? null };
-const { getBlob, putBlob } = await import('../js/db.js?v=57');
-const { makeAttachment, readAttachmentDocuments, respond } = await import('../js/chat.js?v=57');
+const { getBlob, putBlob } = await import('../js/db.js?v=58');
+const { makeAttachment, readAttachmentDocuments, respond } = await import('../js/chat.js?v=58');
 const { createDocumentTools } = await import('../js/document-tools.js?v=50');
-const { projectZip } = await import('../js/project.js?v=57');
+const { projectZip } = await import('../js/project.js?v=58');
 
 function nativePdf(body) {
   const bodies = Array.isArray(body) ? body : [body];

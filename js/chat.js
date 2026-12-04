@@ -1,13 +1,13 @@
 // دورة الرد: يرسل المحادثة للنموذج، ينفذ أدوات البحث والرسم إن طلبها، ويبث كل شيء للواجهة
-import { saveChat, getBlob, putBlob, deleteBlob, settings } from './db.js?v=57';
-import { modelById, SEARCH_MODEL, OR_AUDIO_MODEL } from './models.js?v=57';
-import { runModel, ask, uploadFile, saveRemote, createKieMediaTask, readKieMediaTask } from './kie.js?v=57';
-import { preparePersonalContext } from './memory.js?v=57';
-import { mediaIntent, mediaSpec, referencePlan, createMedia, waitMedia } from './piapi.js?v=57';
-import { resolveReferences } from './media-references.js?v=57';
-import { mediaProvider, kieMediaSpec } from './media.js?v=57';
-import { withMediaCallback } from './media-push.js?v=57';
-import { PROJECT_PROMPT, extractProjectProposal } from './project.js?v=57';
+import { saveChat, getBlob, putBlob, deleteBlob, settings } from './db.js?v=58';
+import { modelById, SEARCH_MODEL, OR_AUDIO_MODEL } from './models.js?v=58';
+import { runModel, ask, uploadFile, saveRemote, createKieMediaTask, readKieMediaTask } from './kie.js?v=58';
+import { preparePersonalContext } from './memory.js?v=58';
+import { mediaIntent, mediaSpec, referencePlan, createMedia, waitMedia } from './piapi.js?v=58';
+import { resolveReferences } from './media-references.js?v=58';
+import { mediaProvider, kieMediaSpec } from './media.js?v=58';
+import { withMediaCallback } from './media-push.js?v=58';
+import { PROJECT_PROMPT, extractProjectProposal } from './project.js?v=58';
 import { PROMPT_STUDIO_SYSTEM, extractImagePrompt } from './prompt-studio.js?v=50';
 import { readZipEntries } from './zip-text.js?v=50';
 import { xlsxText } from './xlsx-text.js?v=50';
@@ -82,7 +82,7 @@ async function attachmentOriginalBlob(file, signal, onProgress) {
   signal?.throwIfAborted();
   let blob = file.localFile ? await getBlob(file.localFile) : undefined;
   if (!(blob instanceof Blob) && file.originalStoragePath) {
-    const { resolveAttachmentOriginal } = await import('./cloud.js?v=57');
+    const { resolveAttachmentOriginal } = await import('./cloud.js?v=58');
     blob = await resolveAttachmentOriginal(file, { signal, onProgress });
   }
   if (!(blob instanceof Blob)) throw new Error('الأصل غير موجود على هذا الجهاز. أعد إرفاق الملف.');
@@ -155,7 +155,7 @@ async function readAttachmentDocument(file, { modelId, signal, onProgress, retry
     let originalError;
     if (!(original instanceof Blob) && file.originalStoragePath) {
       try {
-        const { resolveAttachmentOriginal } = await import('./cloud.js?v=57');
+        const { resolveAttachmentOriginal } = await import('./cloud.js?v=58');
         original = await resolveAttachmentOriginal(file, { signal, onProgress });
       } catch (error) { signal?.throwIfAborted(); originalError = error; }
     }
@@ -301,7 +301,7 @@ async function drawImage(chat, reply, { prompt, aspect_ratio, reference }, emit,
 async function drawMedia(chat, reply, { kind, prompt, aspect, useLast, resume, referenceUrl, videoReference, once }, emit, signal) {
   if (!resume) {
     reply.mediaKind = kind;
-    const provider = mediaProvider();
+    const provider = mediaProvider(kind);
     if (!settings.get(provider === 'kie' ? 'kieKey' : 'piapiKey', '')) throw new Error(`أضف مفتاح ${provider === 'kie' ? 'kie.ai' : 'PiAPI'} للصور والفيديو من الإعدادات`);
     const current = chat.messages.at(-1);
     let files = current?.files?.filter(f => f.kind === 'image') || [];

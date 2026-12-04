@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import test from 'node:test';
-import { prepareProjectPush, pushProject } from '../js/project-github.js?v=57';
-import { extractProjectProposal, readProjectFiles } from '../js/project.js?v=57';
-import { writeProjectDirectory } from '../js/project-folder.js?v=57';
+import { prepareProjectPush, pushProject } from '../js/project-github.js?v=58';
+import { extractProjectProposal, readProjectFiles } from '../js/project.js?v=58';
+import { writeProjectDirectory } from '../js/project-folder.js?v=58';
 
 test('folder input keeps nested paths relative to the chosen root', async () => {
   const files = [

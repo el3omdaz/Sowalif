@@ -1,5 +1,5 @@
-import { connectedAccounts, CONNECTED_SCOPES } from './connected-accounts.js?v=57';
-import { connectGoogle, connectMicrosoft, microsoftRedirectUri, prepareGoogleOAuth } from './account-oauth.js?v=57';
+import { connectedAccounts, CONNECTED_SCOPES } from './connected-accounts.js?v=58';
+import { connectGoogle, connectMicrosoft, microsoftRedirectUri, prepareGoogleOAuth } from './account-oauth.js?v=58';
 import { organizerIntent } from './organizer-intent.js?v=50';
 import { requestText } from './text-dialog.js?v=50';
 
