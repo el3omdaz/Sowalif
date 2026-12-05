@@ -1,4 +1,4 @@
-import { settings } from './db.js?v=58';
+import { settings } from './db.js?v=59';
 
 export function mediaProvider(kind) {
   const choice = ['image', 'video'].includes(kind) ? settings.get(`${kind}Provider`, settings.get('mediaProvider', 'auto')) : settings.get('mediaProvider', 'auto');

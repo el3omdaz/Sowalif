@@ -1,0 +1,15 @@
+# Upgrade an existing, trusted Sowalif image 5 without downloading its document
+# stack and coding binaries again. Dockerfile remains the fresh-install build.
+FROM sowalif-coding-agent:5
+USER root
+WORKDIR /opt/sowalif-agent
+COPY package*.json ./
+RUN npm install --omit=dev --ignore-scripts --no-audit --no-fund && npm cache clean --force
+ENV PLAYWRIGHT_BROWSERS_PATH=/opt/sowalif-browsers
+RUN npx playwright install --with-deps chromium && chmod -R a+rX /opt/sowalif-browsers
+COPY worker.mjs codex.mjs antigravity.mjs opencode.mjs agent-policy.mjs browser-mcp.mjs smoke.mjs codex-smoke.mjs comparison-smoke.mjs documents-smoke.py ./
+USER node
+ENV HOME=/home/node CLAUDE_CONFIG_DIR=/sessions
+RUN agy --version && agy acp --help && opencode --version
+WORKDIR /workspace
+CMD ["node", "/opt/sowalif-agent/worker.mjs"]

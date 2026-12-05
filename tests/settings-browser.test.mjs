@@ -47,7 +47,10 @@ async function fixture(t) {
     await rm(dataDir, { recursive: true, force: true, maxRetries: 3 });
   });
   await mkdir(artifactDirectory, { recursive: true });
-  await new Promise((done, fail) => { server.once('error', fail); server.listen(4781, '127.0.0.1', () => { listening = true; done(); }); });
+  if (process.env.NAWA_SETTINGS_REUSE_SERVICE === '1') {
+    const health = await fetch(origin + '/api/agent/health', { signal: AbortSignal.timeout(5000) }).then(response => response.json());
+    assert.equal(health.local, true); assert.equal(health.ready, true);
+  } else await new Promise((done, fail) => { server.once('error', fail); server.listen(4781, '127.0.0.1', () => { listening = true; done(); }); });
   browser = await chromium.launch({ channel: 'msedge', headless: true });
   return { browser };
 }
@@ -85,7 +88,7 @@ async function contextPage(browser, { signedIn = false, vault } = {}) {
   return { context, page, errors, external };
 }
 
-const setting = (page, key) => page.evaluate(async key => (await import('/js/db.js?v=58')).settings.get(key, ''), key);
+const setting = (page, key) => page.evaluate(async key => (await import('/js/db.js?v=59')).settings.get(key, ''), key);
 async function nav(page, name) {
   const button = page.locator(`[data-settings-page="${name}"]`);
   if (!await button.isVisible()) await page.locator('#settingsMenuToggle').click();
@@ -186,7 +189,7 @@ test('two isolated signed-in browsers save, hydrate and delete the same account 
 
   await second.page.locator('[data-provider="openai"]').click(); await second.page.locator('#settingsKeyInput').fill('test-unsaved-draft');
   await second.page.locator('#settingsKeyReveal').click();
-  await second.page.evaluate(async () => { const { cloud } = await import('/js/cloud.js?v=58'); await cloud.auth.signOut({ scope: 'local' }); });
+  await second.page.evaluate(async () => { const { cloud } = await import('/js/cloud.js?v=59'); await cloud.auth.signOut({ scope: 'local' }); });
   await second.page.waitForFunction(() => document.querySelector('#settingsKeyInput').value === '' && document.querySelector('#settingsKeyEditor').hidden);
   assert.equal(await second.page.locator('#settingsKeyInput').getAttribute('type'), 'password');
   assert.deepEqual(first.errors, []); assert.deepEqual(second.errors, []);

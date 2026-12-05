@@ -1,33 +1,33 @@
 // واجهة «المحادثة الذكية» — كل شيء يشتغل في المتصفح، والمحادثات محفوظة على هذا الجهاز
-import * as db from './db.js?v=58';
+import * as db from './db.js?v=59';
 import { fitViewport } from './viewport.js?v=50';
-import { MODELS, DEFAULT_MODEL, modelById, OR_DEFAULT_MODEL, OR_AUDIO_MODEL, modelsFor, providerOf } from './models.js?v=58';
-import { checkOpenRouterKey, refreshOpenRouterModels } from './openrouter.js?v=58';
-import { respond, resumeMedia, transcribe, makeAttachment, researchWeb } from './chat.js?v=58';
-import { mediaIntent, IMAGE_MODELS, VIDEO_MODELS } from './piapi.js?v=58';
-import { mediaProvider, setMediaProvider } from './media.js?v=58';
-import { credits, CREDIT_USD, diagnoseModels, runModel } from './kie.js?v=58';
-import { readPersonalization, savePersonalization, saveRule, removeRule, clearSavedMemory } from './memory.js?v=58';
-import { prepareMediaPush, enableCompletionNotifications, disableMediaPush } from './media-push.js?v=58';
-import { applyProjectProposal, mergeProjectFiles, projectPreview, compressProjectZip, readProjectFiles, projectFileBytes, projectFileSignature, isBinaryProjectFile } from './project.js?v=58';
-import { prepareProjectPush, pushProject } from './project-github.js?v=58';
-import { readProjectDirectory, writeProjectDirectory } from './project-folder.js?v=58';
-import { localStatus, localAgentOrigin, projectAutoApprove, setProjectAutoApprove, agentCredentials, respondLocal, collectAgentRun, answerAgent, recoverLocalProject, agentArtifactUrl, linkAgentDirectory, agentGit, localProjectId, agentComparisonApi, agentExecution, saveAgentExecution, agentWorkApi, answerStopTask } from './local-agent.js?v=58';
-import { cloud, cloudConfirmationUrl, initCloud, cloudUser, syncCloud, hydrateCloudChat, memoryConflict, resolveMemoryConflict, keyVault } from './cloud.js?v=58';
+import { MODELS, DEFAULT_MODEL, modelById, OR_DEFAULT_MODEL, OR_AUDIO_MODEL, modelsFor, providerOf } from './models.js?v=59';
+import { checkOpenRouterKey, refreshOpenRouterModels } from './openrouter.js?v=59';
+import { respond, resumeMedia, transcribe, makeAttachment, researchWeb } from './chat.js?v=59';
+import { mediaIntent, IMAGE_MODELS, VIDEO_MODELS } from './piapi.js?v=59';
+import { mediaProvider, setMediaProvider } from './media.js?v=59';
+import { credits, CREDIT_USD, diagnoseModels, runModel } from './kie.js?v=59';
+import { readPersonalization, savePersonalization, saveRule, removeRule, clearSavedMemory } from './memory.js?v=59';
+import { prepareMediaPush, enableCompletionNotifications, disableMediaPush } from './media-push.js?v=59';
+import { applyProjectProposal, mergeProjectFiles, projectPreview, compressProjectZip, readProjectFiles, projectFileBytes, projectFileSignature, isBinaryProjectFile } from './project.js?v=59';
+import { prepareProjectPush, pushProject } from './project-github.js?v=59';
+import { readProjectDirectory, writeProjectDirectory } from './project-folder.js?v=59';
+import { localStatus, localAgentOrigin, projectAutoApprove, setProjectAutoApprove, agentCredentials, respondLocal, collectAgentRun, answerAgent, recoverLocalProject, agentArtifactUrl, linkAgentDirectory, agentGit, localProjectId, agentComparisonApi, agentExecution, saveAgentExecution, agentWorkApi, answerStopTask } from './local-agent.js?v=59';
+import { cloud, cloudConfirmationUrl, initCloud, cloudUser, syncCloud, hydrateCloudChat, memoryConflict, resolveMemoryConflict, keyVault } from './cloud.js?v=59';
 import { planImage } from './image-plan.js?v=50';
-import { initOrganizer } from './organizer.js?v=58';
+import { initOrganizer } from './organizer.js?v=59';
 import { recommendModel } from './model-recommendation.js?v=50';
 import { reasoningLevels } from './reasoning.js?v=50';
-import { initMarket } from './market.js?v=58';
+import { initMarket } from './market.js?v=59';
 import { CODING_ENGINES, CODING_PROVIDERS, codingEngineById, codingEngineName, codingModelConfig } from './agent-engines.js?v=51';
 import { requestText } from './text-dialog.js?v=50';
-import { planFileSearch as planLocalFileSearch } from './file-search-ai.js?v=58';
-import { initProjectComparison } from './project-comparison.js?v=58';
-import { initWorkRunner } from './work-runner.js?v=58';
-import { initWorkspaceTools } from './workspace-tools.js?v=58';
-import { initSettingsNavigation } from './settings-navigation.js?v=58';
-import { initProviderSettings } from './settings-providers.js?v=58';
-import { initSettingsModels } from './settings-models.js?v=58';
+import { planFileSearch as planLocalFileSearch } from './file-search-ai.js?v=59';
+import { initProjectComparison } from './project-comparison.js?v=59';
+import { initWorkRunner } from './work-runner.js?v=59';
+import { initWorkspaceTools } from './workspace-tools.js?v=59';
+import { initSettingsNavigation } from './settings-navigation.js?v=59';
+import { initProviderSettings } from './settings-providers.js?v=59';
+import { initSettingsModels } from './settings-models.js?v=59';
 
 const $ = (s) => document.querySelector(s);
 // Optional controls may be absent when the HTML and JS come from different cached versions.
@@ -51,7 +51,7 @@ async function notifyCompletion(chat, reply) {
     const registration = await navigator.serviceWorker.getRegistration();
     await registration?.showNotification('نواة AI', {
       body: reply.mediaTask ? 'اكتملت مهمة التوليد.' : 'رد المحادثة جاهز.',
-      icon: new URL('icon-192.png?v=58', registration.scope).href,
+      icon: new URL('icon-192.png?v=59', registration.scope).href,
       tag: `${chat.id}-${reply.at}`,
       data: { chatId: chat.id },
     });
@@ -482,7 +482,7 @@ async function downloadAttachment(file, button) {
     let blob, name = file.originalName || file.name || 'attachment';
     if (file.localFile && !file.localText) blob = await db.getBlob(file.localFile);
     if (!(blob instanceof Blob) && file.originalStoragePath) {
-      const { resolveAttachmentOriginal } = await import('./cloud.js?v=58');
+      const { resolveAttachmentOriginal } = await import('./cloud.js?v=59');
       blob = await resolveAttachmentOriginal(file, { onProgress: text => toast(text) });
     }
     if (!(blob instanceof Blob) && file.kind === 'image' && file.blob) blob = await db.getBlob(file.blob);
@@ -1462,17 +1462,20 @@ async function connectCodingEngine() {
   if (engine === 'off') return toast('اختر محرك برمجة أولاً من قسم الشغل.', 5500);
   if (!localAgentOrigin()) {
     window.open('http://127.0.0.1:4781/', '_blank', 'noopener,noreferrer');
-    return toast('Claude Code يحتاج نسخة نواة AI المحلية. شغّل Start-Sowalif.cmd أو Sowalif.exe أولاً. إذا تستخدم EXE افتح المنفذ 4782.', 8500);
+    return toast('Claude Code يحتاج نسخة نواة AI المحلية. شغّل Start-Sowalif.cmd أو Sowalif.exe أولاً. ملف CMD يستخدم المنفذ 4781؛ تطبيق EXE يُفتح من ملفه مباشرة.', 8500);
   }
   if (!agentCredentials().key) {
-    openSettings('agent');
-    return toast('أدخل مفتاح المحرك في هذه النسخة المحلية واحفظه.', 6000);
+    openSettings('keys'); providerSettings?.open(agentCredentials().provider);
+    return toast('أضف مفتاح مزوّد المحرك من مفاتيح الخدمات، ثم جرّب الربط.', 6000);
   }
   const button = $('#codingSetup');
   button.disabled = true;
   button.textContent = 'جاري فحص الاتصال…';
   try {
     const status = await localStatus();
+    if (engine === 'codex' && !status.dockerReady && status.nativeRuntime?.available && S.chat && typeof saveAgentExecution === 'function' && typeof localProjectId === 'function' && !db.settings.get(`agentExecution.${localProjectId(S.chat)}`, null)) {
+      if (saveAgentExecution(S.chat, { ...agentExecution(S.chat), runtime: 'windows' })) workRunnerUI?.renderPreferences();
+    }
     const native = agentExecution(S.chat).runtime === 'windows';
     if (!status.ready || !(native ? engine === 'codex' && status.nativeRuntime?.available : (status.dockerReady ?? status.ready))) {
       toast(native ? 'محرك Codex على ويندوز غير جاهز. ثبّته أو اختر Docker من أدوات الشغل.' : 'بيئة Docker غير جاهزة. شغّل npm run agent:setup، أو اختر ويندوز المحلي من أدوات الشغل.', 8000);
@@ -2603,6 +2606,8 @@ function refreshSettingsMedia() {
   const kind = settingsMediaKind(), provider = mediaProvider(kind);
   const field = $('#mediaProvider');
   if (field) field.value = db.settings.get(`${kind}Provider`, db.settings.get('mediaProvider', 'auto'));
+  const label = document.querySelector('label[for="mediaProvider"]');
+  if (label) label.textContent = kind === 'video' ? 'مزوّد الفيديو' : 'مزوّد الصور';
   for (const panel of document.querySelectorAll('[data-settings-media-provider]')) panel.hidden = panel.dataset.settingsMediaProvider !== provider;
   for (const [id, key, label] of [['mediaKieKeyState', 'kieKey', 'kie.ai'], ['piapiKeyState', 'piapiKey', 'PiAPI'], ['videoKieKeyState', 'kieKey', 'kie.ai'], ['videoPiapiKeyState', 'piapiKey', 'PiAPI']]) {
     if ($(`#${id}`)) $(`#${id}`).textContent = db.settings.get(key, '') ? `مفتاح ${label} متاح · إدارته من مفاتيح الخدمات` : `أضف مفتاح ${label} من مفاتيح الخدمات`;

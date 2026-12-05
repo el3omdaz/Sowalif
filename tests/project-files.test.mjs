@@ -5,8 +5,8 @@ import {
   readProjectFiles, mergeProjectFiles, projectFileBytes, projectFileFromBytes, projectFileSignature,
   isBinaryProjectFile, validProjectPath, projectPathIssue, projectPathSyntaxIssue, projectZip, compressProjectZip,
   applyProjectProposal, extractProjectProposal,
-} from '../js/project.js?v=58';
-import { readProjectDirectory, writeProjectDirectory } from '../js/project-folder.js?v=58';
+} from '../js/project.js?v=59';
+import { readProjectDirectory, writeProjectDirectory } from '../js/project-folder.js?v=59';
 
 test('projects import large text and more than 40 files without the previous fixed caps', async () => {
   const large = '\ufeffسوالف\r\n'.repeat(70_000);

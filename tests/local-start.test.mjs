@@ -39,7 +39,7 @@ test('launcher starts the current server in the chosen workspace when no service
   t.after(() => rm(base, { recursive: true, force: true }));
   const launched = [];
   assert.equal(await startLocalApp({
-    request: async () => { throw new TypeError('Connection refused'); },
+    request: async () => { if (!launched.length) throw new TypeError('Connection refused'); return Response.json({ local: true, ready: true, fileSearchVersion: FILE_SEARCH_VERSION }); },
     launch: (...args) => { launched.push(args); return { unref() {} }; }, base, platform: 'linux', log() {}, error: () => assert.fail('Offline service must start'),
   }), true);
   assert.equal(launched.length, 1);
@@ -49,4 +49,22 @@ test('launcher starts the current server in the chosen workspace when no service
   assert.equal(launched[0][2].windowsHide, true);
   assert.equal(launched[0][2].detached, true);
   assert.equal(await readFile(join(base, '.local-agent/server.log'), 'utf8'), '');
+});
+
+test('a slow running service never triggers a duplicate server process', async () => {
+  const messages = [];
+  assert.equal(await startLocalApp({ request: async () => { throw new DOMException('Timed out', 'TimeoutError'); },
+    launch: () => assert.fail('Do not spawn a duplicate after a timeout'), platform: 'linux', log() {}, error: text => messages.push(text),
+  }), false);
+  assert.match(messages[0], /لم تُشغّل نسخة ثانية/);
+});
+
+test('launcher waits for health readiness before opening the browser', async t => {
+  const base = await mkdtemp(join(tmpdir(), 'sowalif-launcher-test-')); t.after(() => rm(base, { recursive: true, force: true }));
+  let launched = false, probes = 0, opened = false;
+  const result = await startLocalApp({ base, platform: 'win32', pause: async () => {}, log() {}, error: text => assert.fail(text),
+    request: async url => { assert.match(url, /agent\/health$/); probes++; if (!launched) throw new TypeError('Connection refused'); return Response.json({ local: true, ready: probes >= 4, fileSearchVersion: FILE_SEARCH_VERSION }); },
+    launch: (binary) => { if (binary === 'powershell.exe') { assert.ok(probes >= 4); opened = true; } else launched = true; return { unref() {} }; },
+  });
+  assert.equal(result, true); assert.equal(opened, true);
 });

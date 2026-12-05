@@ -93,7 +93,10 @@ export function createKeyVault({ cloud, db, now = Date.now, endpoint = 'key-vaul
       if (statusCode === 409 || detail.code === 'revision_conflict') throw problem('تغيّر المفتاح من جهاز آخر. تم الاحتفاظ بتعديلك للمراجعة؛ حدّث الخزنة ثم احفظه مجددًا إذا أردت استبداله.', 'revision_conflict');
       if ([401, 403].includes(statusCode)) throw lockFailure('سجّل الدخول مجددًا لمزامنة مفاتيح الحساب.');
       if (statusCode === 503 || detail.code === 'vault_unavailable' || statusCode === 404) throw problem('خدمة مزامنة المفاتيح غير مجهّزة على الخادم بعد. لم تُرفع مفاتيحك.', 'vault_unavailable');
-      throw problem('تعذّر حفظ المفاتيح في الحساب. تحقق من الاتصال وحاول مجددًا.', 'vault_error');
+      if (detail.code === 'invalid_key') throw problem('مفتاح الخدمة غير صالح. انسخه دون مسافات أو أسطر.', 'invalid_key');
+      if (statusCode === 429) throw problem('تجاوزت حد الطلبات. حاول مجددًا بعد قليل.', 'rate_limited');
+      const statusLabel = Number.isInteger(statusCode) && statusCode >= 400 && statusCode <= 599 ? ` (HTTP ${statusCode})` : '';
+      throw problem('تعذّر حفظ المفاتيح في الحساب' + statusLabel + '. تحقق من اتصال خدمة Key Vault وإعداداتها.', 'vault_error');
     }
     if (!response.data || typeof response.data !== 'object') throw problem('تعذّر تأكيد رد خزنة المفاتيح.', 'invalid_response');
     await assertCurrent(context);

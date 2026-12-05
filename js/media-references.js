@@ -1,6 +1,6 @@
-import { settings, getBlob, profileId } from './db.js?v=58';
-import { uploadFile } from './kie.js?v=58';
-import { uploadCloudFile, signCloudFile } from './cloud.js?v=58';
+import { settings, getBlob, profileId } from './db.js?v=59';
+import { uploadFile } from './kie.js?v=59';
+import { uploadCloudFile, signCloudFile } from './cloud.js?v=59';
 
 const dataUrl = blob => new Promise((resolve, reject) => {
   const reader = new FileReader();

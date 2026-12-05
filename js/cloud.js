@@ -1,10 +1,10 @@
 import { createClient } from '../vendor/supabase.js?v=20';
 import { CLOUD } from './cloud-config.js?v=50';
-import * as db from './db.js?v=58';
-import { readPersonalization } from './memory.js?v=58';
+import * as db from './db.js?v=59';
+import { readPersonalization } from './memory.js?v=59';
 import { cloudChat, cloudMemory } from './cloud-payload.js?v=50';
-import { createAttachmentStorage } from './cloud-attachments.js?v=58';
-import { createKeyVault } from './key-vault.js?v=58';
+import { createAttachmentStorage } from './cloud-attachments.js?v=59';
+import { createKeyVault } from './key-vault.js?v=59';
 
 export const cloudConfirmationUrl = () => new URL('?confirm=1', CLOUD.siteUrl).href;
 

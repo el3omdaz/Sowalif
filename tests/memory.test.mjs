@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 const storage = new Map();
 globalThis.localStorage = { getItem: (k) => storage.get(k) ?? null, setItem: (k, v) => storage.set(k, v) };
-const { readPersonalization, savePersonalization, saveRule, removeRule, captureMemory, preparePersonalContext, parseMemoryCommand, retrieveContext, mergePersonalization } = await import('../js/memory.js?v=58');
+const { readPersonalization, savePersonalization, saveRule, removeRule, captureMemory, preparePersonalContext, parseMemoryCommand, retrieveContext, mergePersonalization } = await import('../js/memory.js?v=59');
 test.beforeEach(() => storage.clear());
 
 test('new product names still recall legacy project conversations without rewriting their content', () => {

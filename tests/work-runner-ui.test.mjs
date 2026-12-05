@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { initWorkRunner } from '../js/work-runner.js?v=58';
+import { initWorkRunner } from '../js/work-runner.js?v=59';
 class Node {
   constructor() { this.children=[]; this.events={}; this.value=''; this.checked=false; this.textContent=''; }
   append(...nodes){this.children.push(...nodes);} replaceChildren(...nodes){this.children=nodes;}

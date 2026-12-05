@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { initSettingsNavigation } from '../js/settings-navigation.js?v=58';
+import { initSettingsNavigation } from '../js/settings-navigation.js?v=59';
 
 class Element {
   constructor(dataset = {}, textContent = '') { this.dataset = dataset; this.textContent = textContent; this.value = ''; this.events = new Map(); this.attributes = new Map(); this.classes = new Set(); this.classList = { add: name => this.classes.add(name), remove: name => this.classes.delete(name), contains: name => this.classes.has(name), toggle: (name, force) => { const active = force ?? !this.classes.has(name); if (active) this.classes.add(name); else this.classes.delete(name); return active; } }; }

@@ -10,17 +10,17 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="نواة AI">
-  <link rel="manifest" href="manifest.webmanifest?v=58">
-  <link rel="icon" href="icon-192.png?v=58">
-  <link rel="apple-touch-icon" href="icon-180.png?v=58">
-  <link rel="stylesheet" href="style.css?v=58">
+  <link rel="manifest" href="manifest.webmanifest?v=59">
+  <link rel="icon" href="icon-192.png?v=59">
+  <link rel="apple-touch-icon" href="icon-180.png?v=59">
+  <link rel="stylesheet" href="style.css?v=59">
 </head>
 <body>
   <div id="app" class="app">
     <aside id="side" class="side">
       <div class="side-head">
         <div class="side-heading">
-          <div class="wordmark"><img class="history-brand-icon" src="icon-192.png?v=58" alt="" aria-hidden="true" width="34" height="34"><span class="history-brand-name">نواة AI <small>ذكاء يفهم وينفّذ</small></span></div>
+          <div class="wordmark"><img class="history-brand-icon" src="icon-192.png?v=59" alt="" aria-hidden="true" width="34" height="34"><span class="history-brand-name">نواة AI <small>ذكاء يفهم وينفّذ</small></span></div>
           <button id="historyCollapse" class="icon-btn history-collapse" type="button" aria-label="طي سجل المحادثات" title="طي سجل المحادثات" aria-controls="chatList" aria-expanded="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M10 4v16m5-11-3 3 3 3"/></svg></button>
         </div>
         <button id="newChat" class="btn primary wide history-action" type="button" aria-label="محادثة جديدة" title="محادثة جديدة"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14m-7-7h14"/></svg><span class="history-action-label">محادثة جديدة</span></button>
@@ -77,7 +77,7 @@
 
       <section id="messages" class="messages" aria-label="المحادثة">
         <div id="empty" class="empty">
-          <div class="welcome-mark" aria-hidden="true"><img src="icon-192.png?v=58" alt="" width="80" height="80"></div>
+          <div class="welcome-mark" aria-hidden="true"><img src="icon-192.png?v=59" alt="" width="80" height="80"></div>
           <h2 id="emptyTitle">شلون أقدر أساعدك؟</h2>
           <p id="emptyModel"></p>
           <div id="chatChips" class="chips">
@@ -208,7 +208,7 @@
       </select>
       <div id="organizerLocal">
         <p id="organizerLocalNotice" class="muted hidden" role="status"></p>
-        <a id="organizerOpenLocal" class="btn ghost hidden" href="http://localhost:4781/" target="_blank" rel="noopener">فتح نسخة الكمبيوتر</a>
+        <a id="organizerOpenLocal" class="btn ghost hidden" href="http://127.0.0.1:4781/" target="_blank" rel="noopener">فتح نسخة الكمبيوتر</a>
         <label for="organizerRoot">المجلد أو القرص</label>
         <select id="organizerRoot" disabled><option value="">ما أضفت مجلد أو قرص للحين</option></select>
         <div class="row">
@@ -412,7 +412,7 @@
       <div class="sheet-head settings-shell-head"><div class="settings-dialog-title"><button id="settingsMenuToggle" class="icon-btn settings-menu-toggle" type="button" aria-label="أقسام الإعدادات" aria-controls="settingsNav" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><h3 id="settingsDialogTitle">الإعدادات</h3></div><button class="icon-btn" type="button" data-close aria-label="إغلاق الإعدادات">✕</button></div>
       <div class="settings-layout">
         <aside class="settings-sidebar" aria-label="التنقل في الإعدادات">
-          <div class="settings-brand"><img src="icon-192.png?v=58" alt="" width="44" height="44"><div><strong>نواة AI</strong><small dir="ltr">Nawa AI</small></div></div>
+          <div class="settings-brand"><img src="icon-192.png?v=59" alt="" width="44" height="44"><div><strong>نواة AI</strong><small dir="ltr">Nawa AI</small></div></div>
           <div class="settings-search"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input id="settingsSearch" type="search" dir="auto" placeholder="ابحث في الإعدادات" aria-label="ابحث في الإعدادات" aria-controls="settingsNav"></div>
           <nav id="settingsNav" class="settings-nav" aria-label="أقسام الإعدادات"><button type="button" data-settings-page="keys" aria-controls="settingsPage-keys" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="8" cy="15" r="5"/><path d="m12 11 8-8 2 2-2 2 2 2-3 3-2-2-2 2"/></svg><span>مفاتيح الخدمات</span></button><button type="button" data-settings-page="models" aria-controls="settingsPage-models" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m12 3 10 5-10 5L2 8l10-5Zm-9 9 9 5 9-5M3 16l9 5 9-5"/></svg><span>النماذج</span></button><button type="button" data-settings-page="agent" aria-controls="settingsPage-agent" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m8 6-6 6 6 6M16 6l6 6-6 6M14 3l-4 18"/></svg><span>البرمجة</span></button><button type="button" data-settings-page="cloud" aria-controls="settingsPage-cloud" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="7" r="4"/><path d="M4 21v-3a8 8 0 0 1 16 0v3"/></svg><span>الحساب والمزامنة</span></button><button type="button" data-settings-page="memory" aria-controls="settingsPage-memory" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 4a3 3 0 0 0-5 3 4 4 0 0 0-1 7 4 4 0 0 0 6 6M15 4a3 3 0 0 1 5 3 4 4 0 0 1 1 7 4 4 0 0 1-6 6M9 3v18M15 3v18M5 9h4m6 6h4"/></svg><span>الذاكرة والتعليمات</span></button><button type="button" data-settings-page="preferences" aria-controls="settingsPage-preferences" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="2" y="3" width="20" height="14" rx="3"/><path d="M8 21h8m-4-4v4"/></svg><span>المظهر والصوت</span></button><button type="button" data-settings-page="notifications" aria-controls="settingsPage-notifications" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M18 8a6 6 0 0 0-12 0c0 8-3 8-3 10h18c0-2-3-2-3-10M10 21h4"/></svg><span>الإشعارات</span></button><button type="button" data-settings-page="backup" aria-controls="settingsPage-backup" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 18H6a4 4 0 0 1-1-8 7 7 0 0 1 14-1 5 5 0 0 1 0 10h-2M12 12v10m-4-6 4-4 4 4"/></svg><span>النسخ الاحتياطي</span></button></nav>
           <p id="settingsSearchEmpty" class="muted hidden" role="status">ما لقيت إعدادات مطابقة.</p>
@@ -446,12 +446,12 @@
   <details class="settings-subgroup"><summary>خيارات متقدمة</summary><div class="settings-body"><p id="diagnoseHelp" class="muted">فحص الاتصال والنماذج اختبار مدفوع من رصيد المزوّد، بدون محادثاتك أو ملفاتك.</p><div class="row"><button id="diagnoseBtn" class="btn ghost" type="button">فحص الاتصال والنماذج</button><button id="cancelDiagnosis" class="btn ghost hidden" type="button">إلغاء</button></div><pre id="diagnosisReport" class="diagnosis-report" dir="auto" role="status"></pre><button id="copyDiagnosis" class="btn ghost hidden" type="button">نسخ نتيجة الفحص</button></div></details>
  </div>
  <div id="settingsImagePanel" data-settings-model-panel="image" role="tabpanel" aria-labelledby="settingsImageTab" hidden>
-  <section class="settings-context-card" data-settings-media-provider="kie"><h4>نماذج الصور · kie.ai</h4><p id="mediaKieKeyState" class="muted" role="status"></p><label for="kieImageModel">النموذج الافتراضي للصور</label><select id="kieImageModel"><option value="auto">تلقائي — Nano Banana 2.1</option><option value="nano-banana-2-1">Nano Banana 2.1</option><option value="nano-banana-pro">Nano Banana Pro</option></select><button class="btn ghost" type="button" data-settings-manage-key="kie">إدارة المفتاح</button></section>
-  <section class="settings-context-card" data-settings-media-provider="piapi"><h4>نماذج الصور · PiAPI</h4><p id="piapiKeyState" class="muted" role="status"></p><label for="piapiImageModel">النموذج الافتراضي للصور</label><select id="piapiImageModel"></select><button class="btn ghost" type="button" data-settings-manage-key="piapi">إدارة المفتاح</button></section>
+  <section class="settings-context-card" data-settings-media-provider="kie"><h4>نماذج الصور · kie.ai</h4><p id="mediaKieKeyState" class="muted" role="status"></p><label for="kieImageModel">النموذج الافتراضي للصور</label><select id="kieImageModel"><option value="auto">تلقائي — Nano Banana 2.1</option><option value="nano-banana-2-1">Nano Banana 2.1</option><option value="nano-banana-pro">Nano Banana Pro</option></select></section>
+  <section class="settings-context-card" data-settings-media-provider="piapi"><h4>نماذج الصور · PiAPI</h4><p id="piapiKeyState" class="muted" role="status"></p><label for="piapiImageModel">النموذج الافتراضي للصور</label><select id="piapiImageModel"></select></section>
  </div>
  <div id="settingsVideoPanel" data-settings-model-panel="video" role="tabpanel" aria-labelledby="settingsVideoTab" hidden>
-  <section class="settings-context-card" data-settings-media-provider="kie"><h4>نماذج الفيديو · kie.ai</h4><p id="videoKieKeyState" class="muted" role="status"></p><label for="kieVideoModel">النموذج الافتراضي للفيديو</label><select id="kieVideoModel"><option value="auto">تلقائي — Kling 2.6</option><option value="kling-2.6">Kling 2.6 — نص أو صورة إلى فيديو</option><option value="wan-2.6">Wan 2.6 — صورة إلى فيديو مع صوت</option><option value="seedance-2.5">Seedance 2.5 — يدعم الصورة المرفقة</option></select><button class="btn ghost" type="button" data-settings-manage-key="kie">إدارة المفتاح</button></section>
-  <section class="settings-context-card" data-settings-media-provider="piapi"><h4>نماذج الفيديو · PiAPI</h4><p id="videoPiapiKeyState" class="muted" role="status"></p><label for="piapiVideoModel">النموذج الافتراضي للفيديو</label><select id="piapiVideoModel"></select><label for="piapiDuration">مدة الفيديو</label><select id="piapiDuration"><option value="5">5 ثوانٍ</option><option value="10">10 ثوانٍ</option></select><p class="muted">Framepack مدته 10 ثوانٍ. احفظ الفيديو قبل انتهاء رابطه.</p><button class="btn ghost" type="button" data-settings-manage-key="piapi">إدارة المفتاح</button></section>
+  <section class="settings-context-card" data-settings-media-provider="kie"><h4>نماذج الفيديو · kie.ai</h4><p id="videoKieKeyState" class="muted" role="status"></p><label for="kieVideoModel">النموذج الافتراضي للفيديو</label><select id="kieVideoModel"><option value="auto">تلقائي — Kling 2.6</option><option value="kling-2.6">Kling 2.6 — نص أو صورة إلى فيديو</option><option value="wan-2.6">Wan 2.6 — صورة إلى فيديو مع صوت</option><option value="seedance-2.5">Seedance 2.5 — يدعم الصورة المرفقة</option></select></section>
+  <section class="settings-context-card" data-settings-media-provider="piapi"><h4>نماذج الفيديو · PiAPI</h4><p id="videoPiapiKeyState" class="muted" role="status"></p><label for="piapiVideoModel">النموذج الافتراضي للفيديو</label><select id="piapiVideoModel"></select><label for="piapiDuration">مدة الفيديو</label><select id="piapiDuration"><option value="5">5 ثوانٍ</option><option value="10">10 ثوانٍ</option></select><p class="muted">Framepack مدته 10 ثوانٍ. احفظ الفيديو قبل انتهاء رابطه.</p></section>
  </div>
  <div class="settings-model-management">
   <input id="settingsModelSearch" type="search" dir="auto" placeholder="ابحث باسم النموذج أو المزوّد" aria-label="البحث في النماذج" aria-controls="settingsModelList">
@@ -465,7 +465,7 @@
  <h4>المحرك الافتراضي</h4><div class="settings-engine-grid"><button type="button" class="settings-engine" data-settings-engine="codex" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m8 6-6 6 6 6M16 6l6 6-6 6M14 3l-4 18"/></svg><span dir="ltr">Codex</span></button><button type="button" class="settings-engine" data-settings-engine="claude" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m12 3 10 5-10 5L2 8l10-5Zm-9 9 9 5 9-5M3 16l9 5 9-5"/></svg><span dir="ltr">Claude Code</span></button><button type="button" class="settings-engine" data-settings-engine="antigravity" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m12 3 10 5-10 5L2 8l10-5Zm-9 9 9 5 9-5M3 16l9 5 9-5"/></svg><span dir="ltr">Google Antigravity</span></button><button type="button" class="settings-engine" data-settings-engine="opencode" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m12 3 10 5-10 5L2 8l10-5Zm-9 9 9 5 9-5M3 16l9 5 9-5"/></svg><span dir="ltr">OpenCode</span></button></div>
  <button type="button" class="settings-text-button" data-settings-engine="off">اقتراحات فقط</button>
  <div class="settings-context-card"><label for="codingProvider">مزوّد التشغيل</label><select id="codingProvider"><option value="openrouter">OpenRouter</option><option value="anthropic">Anthropic API</option><option value="openai">OpenAI API</option><option value="google">Gemini API</option></select><div class="settings-inline-status"><p id="codingKeyHint" class="muted" role="status"></p><button type="button" class="btn ghost" data-settings-manage-key="agent">إدارة المفتاح</button></div><div class="settings-current-model"><span>النموذج</span><strong id="settingsCodingModelSummary" dir="auto">تلقائي</strong></div><p class="muted">يمكن تغيير النموذج من الخيارات المتقدمة.</p></div>
- <section class="settings-runtime-card"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="2" y="3" width="20" height="14" rx="3"/><path d="M8 21h8m-4-4v4"/></svg><div><h4>جاهزية جهاز التنفيذ</h4><p id="codingStatus" class="muted" role="status">لم يُفحص الاتصال بعد</p></div><button id="settingsCheckRuntime" class="btn ghost" type="button">فحص بيئة التشغيل</button><div class="settings-runtime-links"><a id="codingOpenLocal" href="http://127.0.0.1:4781/" target="_blank" rel="noopener noreferrer">فتح النسخة المحلية ↗</a><a id="codingOpenDesktop" href="http://127.0.0.1:4782/" target="_blank" rel="noopener noreferrer">فتح نسخة الكمبيوتر ↗</a></div></section>
+ <section class="settings-runtime-card"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="2" y="3" width="20" height="14" rx="3"/><path d="M8 21h8m-4-4v4"/></svg><div><h4>جاهزية جهاز التنفيذ</h4><p id="codingStatus" class="muted" role="status">لم يُفحص الاتصال بعد</p></div><button id="settingsCheckRuntime" class="btn ghost" type="button">فحص بيئة التشغيل</button><div class="settings-runtime-links"><a id="codingOpenLocal" href="http://127.0.0.1:4781/" target="_blank" rel="noopener noreferrer">فتح النسخة المحلية ↗</a><a id="codingOpenDesktop" href="http://127.0.0.1:4781/" target="_blank" rel="noopener noreferrer">فتح نسخة الكمبيوتر ↗</a></div></section>
  <section class="settings-runtime-card"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 7V5a2 2 0 0 1 2-2h5l3 3h6a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/></svg><div><h4>إعدادات المشروع الحالي</h4><p class="muted">المجلد والصلاحيات وموارد التنفيذ تُحفظ لكل مشروع.</p></div><button id="settingsOpenProjectTools" class="btn ghost" type="button">فتح أدوات المشروع</button></section>
  <details class="settings-subgroup"><summary>خيارات متقدمة</summary><div class="settings-body"><label for="codingModel">معرّف النموذج · اختياري</label><input id="codingModel" type="text" dir="ltr" placeholder="اتركه فارغاً للاختيار التلقائي" maxlength="150"><div id="codingBudgetFields"><label for="codingBudget">حد التكلفة التقديري لطلب Claude · بالدولار</label><input id="codingBudget" type="number" min="0.1" max="10" step="0.1" value="2"></div><p class="muted">تكلفة الطلب حسب المزوّد. إعدادات المدة والمتصفح وموارد التشغيل داخل أدوات المشروع.</p></div></details>
 </section><section class="settings-group settings-page" data-settings="cloud">
@@ -584,7 +584,7 @@
 
   <script src="vendor/marked.js"></script>
   <script src="vendor/purify.js"></script>
-  <script type="module" src="js/app.js?v=58"></script>
+  <script type="module" src="js/app.js?v=59"></script>
   <script type="module" src="js/nav-layout.js?v=50"></script>
 </body>
 </html>

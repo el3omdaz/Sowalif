@@ -15,7 +15,7 @@ test('Claude project file tools work while commands keep the existing approval d
   const approve = async (...args) => { asked.push(args); return true; };
   for (const [tool, args] of [
     ['Read', { file_path: join(workspace, 'index.html') }],
-    ['Write', { file_path: join(workspace, 'new', 'app.js?v=58'), content: 'new' }],
+    ['Write', { file_path: join(workspace, 'new', 'app.js?v=59'), content: 'new' }],
     ['Edit', { file_path: 'index.html' }], ['Glob', { pattern: '**/*.html' }], ['Grep', { pattern: 'before', path: workspace }],
   ]) assert.deepEqual(await claudeToolPermission(tool, args, approve, workspace), { behavior: 'allow', updatedInput: args });
   assert.equal(asked.length, 0);

@@ -148,7 +148,8 @@ export function createLocalServer({ root = ROOT, dataDir = join(ROOT, '.local-ag
     projectWrites.set(p.statePath, write); return write;
   };
   const store = createRunStore(resolve(dataDir));
-  const loaded = store.loadAll({ summariesBefore: now() - 3600_000 }).then(saved => { for (const run of saved) runs.set(run.id, run); });
+  let initialized = false;
+  const loaded = store.loadAll({ summariesBefore: now() - 3600_000 }).then(saved => { for (const run of saved) runs.set(run.id, run); initialized = true; });
   const capacity = concurrentLimit(maxConcurrent);
   let workspaces;
   const projectActive = id => active.has(id) || starting.has(id);
@@ -185,12 +186,16 @@ export function createLocalServer({ root = ROOT, dataDir = join(ROOT, '.local-ag
   workspaces = createWorkspaceService({ getProject: project, isProjectBusy: projectActive });
   const server = http.createServer(async (req, res) => {
     try {
-      await loaded;
-      if (closing) return json(res, 503, { error: 'تُغلق خدمة التنفيذ وتحفظ المهام حاليًا.' });
       const host = req.headers.host || '';
       const port = server.address()?.port;
       if (![`127.0.0.1:${port}`, `localhost:${port}`].includes(host)) return json(res, 403, { error: 'Local access only' });
       const url = new URL(req.url, `http://${host}`);
+      if (url.pathname === '/api/agent/health' && req.method === 'GET') {
+        res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
+        return json(res, 200, { local: true, ready: initialized && !closing, fileSearchVersion: FILE_SEARCH_VERSION, executionVersion: 1 });
+      }
+      await loaded;
+      if (closing) return json(res, 503, { error: 'تُغلق خدمة التنفيذ وتحفظ المهام حاليًا.' });
       if (url.pathname.startsWith('/api/')) {
         res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
         const binaryInput = req.method === 'POST' && url.pathname === '/api/agent/input';

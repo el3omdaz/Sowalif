@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { initProjectComparison } from '../js/project-comparison.js?v=58';
+import { initProjectComparison } from '../js/project-comparison.js?v=59';
 
 class Node {
   constructor(tag = 'div') {

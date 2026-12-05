@@ -1,6 +1,6 @@
-import { settings, saveChat, saveProject, profileId, getBlob } from './db.js?v=58';
-import { mergeProjectFiles, validProjectPath, isBinaryProjectFile, projectFileSignature } from './project.js?v=58';
-import { preparePersonalContext } from './memory.js?v=58';
+import { settings, saveChat, saveProject, profileId, getBlob } from './db.js?v=59';
+import { mergeProjectFiles, validProjectPath, isBinaryProjectFile, projectFileSignature } from './project.js?v=59';
+import { preparePersonalContext } from './memory.js?v=59';
 import { CODING_ENGINES, CODING_PROVIDERS, codingEngineById, codingEngineName, codingModelConfig } from './agent-engines.js?v=51';
 
 let csrf = '';
@@ -195,7 +195,7 @@ export async function stageAgentAttachments(chat, emit = () => {}, signal) {
     let blob, name = file.originalName || file.name || 'attachment';
     if (file.localFile && !file.localText) blob = await getBlob(file.localFile);
     if (!(blob instanceof Blob) && file.originalStoragePath) {
-      const { resolveAttachmentOriginal } = await import('./cloud.js?v=58');
+      const { resolveAttachmentOriginal } = await import('./cloud.js?v=59');
       blob = await resolveAttachmentOriginal(file, { signal, onProgress: text => emit('status', { text }) });
     }
     // Earlier app versions retained extracted text instead of the original.

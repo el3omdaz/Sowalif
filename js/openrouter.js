@@ -1,6 +1,6 @@
-import { settings } from './db.js?v=58';
-import { readSSE } from './kie.js?v=58';
-import { registerOpenRouterModels } from './models.js?v=58';
+import { settings } from './db.js?v=59';
+import { readSSE } from './kie.js?v=59';
+import { registerOpenRouterModels } from './models.js?v=59';
 import { reasoningEffort } from './reasoning.js?v=50';
 
 const BASE = 'https://openrouter.ai/api/v1';

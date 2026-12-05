@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { initWorkspaceTools } from '../js/workspace-tools.js?v=58';
+import { initWorkspaceTools } from '../js/workspace-tools.js?v=59';
 
 class Element {
   constructor(tag = 'div') { this.tagName = tag.toUpperCase(); this.children = []; this.events = new Map(); this.dataset = {}; this.value = ''; this.checked = false; this.disabled = false; }

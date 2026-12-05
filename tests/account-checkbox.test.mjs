@@ -52,9 +52,9 @@ test('coding permissions come from the selected project without reading or reset
 });
 
 test('HTML and cached source versions are in sync', () => {
-  assert.match(html, /js\/app\.js\?v=58/);
-  assert.match(sw, /shell-v58/);
-  assert.match(sw, /js\/app\.js\?v=58/);
-  assert.match(sw, /js\/local-agent\.js\?v=58/);
-  assert.match(sw, /js\/market\.js\?v=58/);
+  assert.match(html, /js\/app\.js\?v=59/);
+  assert.match(sw, /shell-v59/);
+  assert.match(sw, /js\/app\.js\?v=59/);
+  assert.match(sw, /js\/local-agent\.js\?v=59/);
+  assert.match(sw, /js\/market\.js\?v=59/);
 });

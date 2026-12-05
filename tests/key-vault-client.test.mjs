@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createKeyVault, KEY_PROVIDERS } from '../js/key-vault.js?v=58';
+import { createKeyVault, KEY_PROVIDERS } from '../js/key-vault.js?v=59';
 
 function fixture({ profile = 'owner-a', records = [], local = {}, device = {}, request: custom } = {}) {
   const persisted = new Map(Object.entries(local)), deviceValues = new Map(Object.entries(device)), runtime = new Map(), remote = new Map(records.map(row => [row.provider, structuredClone(row)]));

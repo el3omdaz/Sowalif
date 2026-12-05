@@ -5,8 +5,8 @@ import { mkdtemp, readFile, writeFile, unlink, rmdir } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import vm from 'node:vm';
-import { applyProjectProposal, readProjectFiles, mergeProjectFiles, projectFileBytes } from '../js/project.js?v=58';
-import { writeProjectDirectory } from '../js/project-folder.js?v=58';
+import { applyProjectProposal, readProjectFiles, mergeProjectFiles, projectFileBytes } from '../js/project.js?v=59';
+import { writeProjectDirectory } from '../js/project-folder.js?v=59';
 import { reasoningLevels } from '../js/reasoning.js?v=50';
 import { CODING_ENGINES, CODING_PROVIDERS, codingEngineById, codingEngineName, codingModelConfig } from '../js/agent-engines.js?v=51';
 
@@ -197,6 +197,26 @@ test('native Codex readiness cannot hide an unavailable selected Docker runtime'
   await a.run('connectCodingEngine();');
   assert.match(a.node('#toast').textContent, /جاهز على الكمبيوتر/);
   assert.match(a.node('#codingStatus').textContent, /ويندوز المحلي/);
+});
+
+test('connecting Codex picks available Windows only for an unconfigured project and preserves an explicit Docker choice', async () => {
+  const a = app(), preferences = new Map();
+  a.ctx.localAgentOrigin = () => true;
+  a.ctx.agentCredentials = () => ({ engine: 'codex', provider: 'openai', key: 'fixture-key' });
+  a.ctx.db.settings.get = (key, fallback) => preferences.get(key) ?? fallback;
+  a.ctx.localProjectId = () => 'account-project';
+  a.ctx.agentExecution = () => preferences.get('agentExecution.account-project') || { runtime: 'docker' };
+  a.ctx.saveAgentExecution = (_chat, value) => (preferences.set('agentExecution.account-project', value), true);
+  a.ctx.localStatus = async () => ({ local: true, ready: true, dockerReady: false, engines: ['codex'], nativeRuntime: { available: true } });
+  a.run("S.chat={id:'project',messages:[]}");
+  await a.run('connectCodingEngine();');
+  assert.equal(preferences.get('agentExecution.account-project').runtime, 'windows');
+  assert.match(a.node('#toast').textContent, /جاهز على الكمبيوتر/);
+  preferences.set('agentExecution.account-project', { runtime: 'docker' });
+  await a.run('connectCodingEngine();');
+  assert.equal(preferences.get('agentExecution.account-project').runtime, 'docker');
+  assert.match(a.node('#toast').textContent, /Docker/);
+  assert.doesNotMatch(a.node('#toast').textContent, /جاهز على الكمبيوتر/);
 });
 
 test('project permission toggles immediately and restores its own state when changing projects', () => {

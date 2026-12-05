@@ -1,4 +1,4 @@
-import { settings } from './db.js?v=58';
+import { settings } from './db.js?v=59';
 
 let pushSetup;
 const api = '/api/media-push/';
